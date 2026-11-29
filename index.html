@@ -1,0 +1,263 @@
+<title>Across the Mekong</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<script src="js/font.js"></script>
+<style>
+/* Layout: a letterboxed 240x160 game screen scaled up in whole pixels. Pixel-bordered boxes
+   (dialogue, choices, menus) sit over it in landscape and below it in portrait.
+   Deliberately single-theme (dark): it imitates a handheld game screen. */
+:root {
+  color-scheme: dark;
+  --black: #0b0912; --ink: #15101e; --ink2: #251d33;
+  --indigo0: #161a3d; --indigo1: #232c6b; --indigo2: #34449a; --indigo3: #5a6fd0;
+  --red1: #b52a2a; --red2: #e2553e; --pink: #e0609a;
+  --green3: #5ea94c; --gold: #f0c24a; --gold2: #f8e08e;
+  --cream: #f3ecd9; --cream2: #cfc2a4; --grey2: #9a9cab;
+  --font-pixel: "Mekong Pixel", "Courier New", ui-monospace, monospace;
+  --font-label: "Mekong Pixel", "Courier New", ui-monospace, monospace;
+  /* Mekong Pixel is drawn on a 10px grid: every text size is a multiple of 10px so pixels stay square. */
+  --fs: 20px; --fsL: 30px; --lineh: 28px; --s: 3;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: radial-gradient(ellipse at 50% 40%, #171338 0%, var(--black) 70%);
+  color: var(--cream); font-family: var(--font-pixel); overflow: hidden;
+  font-synthesis: none; -webkit-font-smoothing: none; font-smooth: never; font-size: 20px;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none;
+}
+button { font: inherit; color: inherit; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Game screen */
+#frame { position: fixed; z-index: 1; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--indigo2), 0 0 0 9px var(--ink), 0 18px 40px rgba(0,0,0,0.6); background: var(--black); }
+#screen { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+body:not(.nofx) #screen { filter: saturate(1.06) contrast(1.04); }
+#frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(6,4,14,0.42) 100%); }
+body.nofx #frame::after { display: none; }
+
+/* Shared pixel box */
+.box {
+  position: relative; background: var(--cream); color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--indigo2), 0 4px 0 rgba(0,0,0,0.45);
+}
+.box.dark { background: var(--indigo0); color: var(--cream); box-shadow: inset 0 0 0 2px var(--indigo0), inset 0 0 0 4px var(--gold), 0 4px 0 rgba(0,0,0,0.45); }
+
+/* HUD */
+#hud { position: fixed; z-index: 15; display: none; gap: 6px; }
+body.ingame #hud { display: flex; }
+.hudbtn { width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer; background: rgba(22,26,61,0.85); color: var(--cream); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--indigo3); font-family: var(--font-label); font-size: 20px; padding: 0; }
+.hudbtn:hover { background: var(--indigo1); }
+
+/* Objective */
+#goal { position: fixed; z-index: 15; max-width: 62%; font-size: var(--fs); padding: 6px 12px 6px 10px; display: flex; gap: 6px; align-items: baseline; }
+#goal .ic { color: var(--gold); font-family: var(--font-label); }
+
+/* Chapter card */
+#card { position: fixed; z-index: 14; padding: 10px 16px 12px; pointer-events: none; max-width: 80vw; }
+#card.in { animation: cardIn 0.6s cubic-bezier(.2,.8,.2,1) both; }
+#card.out { animation: cardOut 0.5s ease both; }
+@keyframes cardIn { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes cardOut { to { opacity: 0; transform: translateX(-12px); } }
+#cardChap { font-size: var(--fs); color: var(--gold); }
+#cardWhere { font-size: var(--fsL); line-height: 1.2; margin-top: 4px; }
+#cardWhen { font-size: var(--fs); color: var(--cream2); margin-top: 2px; }
+.chip { display: inline-block; margin-top: 6px; font-size: var(--fs); border: 2px solid currentColor; padding: 0 6px; }
+.t-Refugees { color: #8fb3ff; } .t-Settler { color: #ffb36b; } .t-Model { color: #f58bd0; } .t-Yellow { color: #ffd84a; }
+
+/* Dialogue */
+#dlg { position: fixed; z-index: 20; font-size: var(--fs); }
+#dlg .inner { display: flex; gap: calc(var(--fs) * 0.7); align-items: flex-start; padding: calc(var(--fs) * 0.6) calc(var(--fs) * 0.85) calc(var(--fs) * 0.7); cursor: pointer; }
+#dlgFace { flex: none; width: calc(var(--fs) * 3.2); height: calc(var(--fs) * 2.8); image-rendering: pixelated; background: var(--indigo1); border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px var(--indigo3); }
+#dlgText { flex: 1; min-width: 0; height: calc(var(--lineh) * 3); line-height: var(--lineh); overflow: hidden; overflow-wrap: break-word; }
+#dlgText .ghost { visibility: hidden; }
+#dlgName { position: absolute; z-index: 1; left: calc(var(--fs) * 0.6); top: calc(var(--fs) * -1.35); background: var(--indigo2); color: var(--cream); font-size: var(--fs); padding: 2px 10px 2px; border: 3px solid var(--ink); white-space: nowrap; }
+#dlgNext { position: absolute; right: calc(var(--fs) * 0.7); bottom: calc(var(--fs) * 0.25); color: var(--red1); font-size: var(--fs); animation: blink 0.9s steps(2, jump-none) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#dlg.narr .inner { background: var(--indigo0); color: var(--cream); box-shadow: inset 0 0 0 2px var(--indigo0), inset 0 0 0 4px var(--gold), 0 4px 0 rgba(0,0,0,0.45); }
+#dlg.narr #dlgNext { color: var(--gold); }
+
+/* Choices + menus */
+#choice { position: fixed; z-index: 21; min-width: min(16em, 70vw); max-width: 92vw; font-size: var(--fs); padding: calc(var(--fs) * 0.5) calc(var(--fs) * 0.6); }
+.timer { height: 6px; background: var(--cream2); border: 2px solid var(--ink); margin: 2px 4px 8px; overflow: hidden; }
+.timer i { display: block; height: 100%; background: var(--red1); transform-origin: left center; }
+.menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.mi { display: grid; grid-template-columns: 1.1em 1fr; align-items: baseline; gap: 0.3em; width: 100%; text-align: left; background: none; border: 0; padding: 0.2em 0.4em; cursor: pointer; line-height: 1.3; }
+.mi .cur { visibility: hidden; color: var(--red1); }
+.mi.sel .cur { visibility: visible; }
+.box.dark .mi .cur { color: var(--gold); }
+.mi.sel { background: rgba(52,68,154,0.14); }
+.box.dark .mi.sel { background: rgba(240,194,74,0.12); }
+.mi.off { opacity: 0.45; cursor: not-allowed; }
+.mnote { grid-column: 2; opacity: 0.75; }
+
+/* Full-screen overlays */
+.screen { position: fixed; inset: 0; z-index: 40; overflow-y: auto; display: flex; align-items: center; justify-content: center; background: rgba(8,6,16,0.72);
+  padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); touch-action: pan-y; }
+.panel { width: min(36rem, 100%); padding: 20px 22px 22px; font-size: 20px; margin: auto; }
+.panel h2 { font-weight: 400; font-size: 30px; line-height: 1.2; margin: 4px 0 12px; text-wrap: balance; }
+.kicker { font-size: 20px; color: var(--gold); margin-bottom: 10px; }
+.panel p { margin: 0 0 12px; line-height: 1.45; }
+.panel .menu { margin-top: 8px; font-size: 20px; }
+
+#title { background: radial-gradient(ellipse at 50% 45%, rgba(8,6,16,0.15) 0%, rgba(8,6,16,0.55) 60%, rgba(8,6,16,0.85) 100%); flex-direction: column; cursor: pointer; }
+.title-wrap { display: flex; flex-direction: column; align-items: center; gap: 30px; margin: auto; text-align: center; }
+.logo { font-weight: 400; margin: 0; color: var(--cream); line-height: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.logo .l1 { font-size: 80px; text-shadow: 0 8px 0 var(--ink), 0 8px 0 var(--ink); }
+.logo .l2 { font-size: 40px; color: var(--gold); text-shadow: 0 4px 0 var(--ink); }
+.press { margin: 0; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); animation: blink 1.2s steps(2, jump-none) infinite; }
+.title-menu { padding: 10px 14px; min-width: 12em; text-align: left; }
+#title .menu { font-size: 30px; margin: 0; }
+.byline { margin: 0; font-size: 20px; color: var(--cream2); text-shadow: 0 2px 0 var(--ink); text-align: center; }
+.panel .lead { font-size: 20px; line-height: 1.4; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 4px 0 14px; color: var(--cream2); }
+.keys dt { color: var(--gold); } .keys dd { margin: 0; }
+.credits { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; font-size: 20px; margin: 6px 0 14px; }
+.credits dt { color: var(--gold); } .credits dd { margin: 0; }
+.links { display: flex; gap: 20px; flex-wrap: wrap; font-size: 20px; margin-bottom: 6px; }
+.links a { color: var(--cream2); }
+.found { font-size: 20px; color: var(--gold2); }
+@media (max-width: 520px) { .logo .l1 { font-size: 40px; text-shadow: 0 4px 0 var(--ink); } .logo .l2 { font-size: 20px; text-shadow: 0 2px 0 var(--ink); } #title .menu { font-size: 20px; } }
+
+#end .trail { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+#end .trail li { font-size: 20px; border: 2px solid var(--indigo3); padding: 1px 8px; }
+#end ol.discuss { padding-left: 1.2em; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; font-size: 20px; line-height: 1.4; }
+#end details { font-size: 20px; color: var(--cream2); margin-bottom: 8px; }
+#end details summary { cursor: pointer; color: var(--cream); }
+#end details ul { padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.sub { font-size: 20px; color: var(--gold); margin: 12px 0 6px; }
+
+/* Touch controls */
+#pad { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; pointer-events: none;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+body.touch.ingame #pad { display: flex; }
+.dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); pointer-events: auto; }
+.pbtn { pointer-events: auto; border: 3px solid var(--ink); background: rgba(52,68,154,0.78); color: var(--cream); display: grid; place-items: center; font-size: 20px; touch-action: none; padding: 0; }
+.pbtn.down { background: var(--indigo3); }
+.dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 3; }
+.dpad .c { grid-column: 2; grid-row: 2; background: rgba(52,68,154,0.78); border: 3px solid var(--ink); pointer-events: none; }
+.ab { display: flex; gap: 14px; align-items: flex-end; pointer-events: auto; }
+.ab .pbtn { width: 66px; height: 66px; border-radius: 50%; font-size: 30px; }
+.ab .a { background: rgba(181,42,42,0.85); margin-bottom: 26px; }
+.ab .a.down { background: var(--red2); }
+body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; }
+
+@media (prefers-reduced-motion: reduce) {
+  #card.in, #card.out, #dlgNext { animation: none; }
+}
+</style>
+
+<div id="frame"><canvas id="screen" width="240" height="160" aria-label="Game screen"></canvas></div>
+
+<div id="hud">
+  <button class="hudbtn" id="histBtn" type="button" title="What really happened (H)" aria-label="What really happened">i</button>
+  <button class="hudbtn" id="menuBtn" type="button" title="Menu (Esc)" aria-label="Menu">≡</button>
+</div>
+
+<div id="goal" class="box dark" hidden><span class="ic">▶</span><span id="goalText"></span></div>
+
+<div id="card" class="box dark" hidden>
+  <div id="cardChap"></div>
+  <div id="cardWhere"></div>
+  <div id="cardWhen"></div>
+  <div id="cardTopic"></div>
+</div>
+
+<div id="dlg" hidden>
+  <div class="inner box">
+    <canvas id="dlgFace" width="16" height="14"></canvas>
+    <div id="dlgText" aria-live="polite"></div>
+  </div>
+  <div id="dlgName"></div>
+  <div id="dlgNext" aria-hidden="true">▼</div>
+</div>
+
+<div id="choice" class="box" hidden>
+  <div class="timer" id="choiceTimer"><i id="choiceBar"></i></div>
+  <ul class="menu" id="choiceList"></ul>
+</div>
+
+<section class="screen" id="title">
+  <div class="title-wrap">
+    <h1 class="logo"><span class="l1">ACROSS</span><span class="l2">THE</span><span class="l1">MEKONG</span></h1>
+    <p class="press" id="pressStart">PRESS START</p>
+    <div class="title-menu box dark" id="titleMenuBox" hidden><ul class="menu" id="titleList"></ul></div>
+  </div>
+  <p class="byline" id="byline"></p>
+</section>
+
+<section class="screen" id="advisory" hidden>
+  <div class="panel box dark">
+    <div class="kicker">Before you play</div>
+    <p class="lead">This game follows a Hmong family who had to leave Laos after the war ended in 1975. The family is made up, but the things that happen to them happened to real families.</p>
+    <p class="lead">It shows war, violence, racism and death.</p>
+    <dl class="keys" id="keys"></dl>
+    <ul class="menu" id="advList"></ul>
+  </div>
+</section>
+
+<section class="screen" id="creditsScr" hidden>
+  <div class="panel box dark">
+    <div class="kicker">Credits</div>
+    <dl class="credits" id="credits"></dl>
+    <p class="found" id="titleFound"></p>
+    <div class="links"><a href="script.html" target="_blank" rel="noopener">Recording script</a><a href="classic.html" target="_blank" rel="noopener">Classic version</a></div>
+    <ul class="menu" id="creditsList"></ul>
+  </div>
+</section>
+
+<section class="screen" id="pause" hidden>
+  <div class="panel box dark"><div class="kicker">Paused</div><ul class="menu" id="pauseList"></ul></div>
+</section>
+
+<section class="screen" id="settings" hidden>
+  <div class="panel box dark"><div class="kicker">Settings</div><ul class="menu" id="settingsList"></ul></div>
+</section>
+
+<section class="screen" id="hist" hidden>
+  <div class="panel box">
+    <div class="kicker" style="color: var(--red1)">What really happened</div>
+    <h2 id="histTitle"></h2>
+    <div id="histBody"></div>
+    <ul class="menu" id="histList"></ul>
+  </div>
+</section>
+
+<section class="screen" id="end" hidden>
+  <div class="panel box dark">
+    <div class="kicker" id="endKicker">Ending</div>
+    <h2 id="endTitle"></h2>
+    <p id="endMeta"></p>
+    <div class="sub">Your choices</div>
+    <ul class="trail" id="endTrail"></ul>
+    <div id="endExtra">
+      <div class="sub">Talk about it</div>
+      <ol class="discuss" id="discuss"></ol>
+      <details><summary>Sources and further reading</summary><ul id="sources"></ul></details>
+    </div>
+    <ul class="menu" id="endList"></ul>
+  </div>
+</section>
+
+<div id="pad" aria-hidden="true">
+  <div class="dpad">
+    <button class="pbtn u" data-k="up" type="button">▲</button>
+    <button class="pbtn l" data-k="left" type="button">◀</button>
+    <div class="c"></div>
+    <button class="pbtn r" data-k="right" type="button">▶</button>
+    <button class="pbtn d" data-k="down" type="button">▼</button>
+  </div>
+  <div class="ab">
+    <button class="pbtn b" data-k="b" type="button">B</button>
+    <button class="pbtn a" data-k="a" type="button">A</button>
+  </div>
+</div>
+
+<script src="story.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/engine.js"></script>

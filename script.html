@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Across the Mekong Script</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+:root { color-scheme: dark; --bg: #0b0c12; --panel: #141621; --text: #f1efe9; --dim: #9fa3b0; --line: #262a3a; --red: #e0332b; --aminah: #8fb3ff; --caleb: #ffb36b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Archivo", "Helvetica Neue", Arial, sans-serif; line-height: 1.5; }
+.wrap { max-width: 60rem; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 24px; }
+h1 { font-weight: 900; font-stretch: 65%; text-transform: uppercase; font-size: clamp(2.2rem, 8vw, 3.6rem); line-height: 0.95; margin: 0; }
+h1 span { color: var(--red); }
+.intro { color: var(--dim); max-width: 44rem; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.9rem; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.stats span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; color: var(--dim); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button { background: var(--panel); color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.filters button[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+.scene { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.scene header { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.scene h2 { margin: 0; font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: 1.2rem; }
+.scene .meta { color: var(--dim); font-size: 0.85rem; }
+.scene .id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; color: var(--red); }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line); }
+th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); font-weight: 600; border-top: 0; }
+td.file { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; color: var(--dim); white-space: nowrap; }
+td.who { white-space: nowrap; font-weight: 700; }
+td.who small { display: block; font-weight: 500; }
+.a-Aminah small { color: var(--aminah); }
+.a-Caleb small { color: var(--caleb); }
+.cond { display: inline-block; font-size: 0.72rem; color: var(--dim); border: 1px dashed var(--line); border-radius: 3px; padding: 0 5px; margin-left: 6px; }
+.choices { font-size: 0.88rem; color: var(--dim); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.choices b { color: var(--text); }
+tr[hidden] { display: none; }
+.steps { font-size: 0.85rem; color: var(--dim); }
+.steps summary { cursor: pointer; }
+.steps ol { margin: 6px 0 0; padding-left: 1.4rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Across <span>the</span> Mekong<br>Recording Script</h1>
+  <p class="intro">Every spoken line in the game, in story order. Save each recording as the file name shown (MP3) in the <code>audio/</code> folder, then set <code>AUDIO.enabled = true</code> in <code>story.js</code>. Lines marked "only if" play only on some paths, but still need recording. To change a line, edit <code>story.js</code>; this page updates by itself.</p>
+  <div class="stats" id="stats"></div>
+  <div class="filters" id="filters"></div>
+  <div id="scenes" style="display:flex;flex-direction:column;gap:16px"></div>
+</div>
+<script src="story.js"></script>
+<script>
+(function () {
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var FLAG = { silver: "took the silver", rice: "took the rice", lostTou: "Uncle Tou was lost", english: "learned English", cloth: "sewed the story cloth", listened: "asked the question", joined: "went to the meeting", spoke: "spoke up" };
+  function condText(c) { if (!c) return ""; var neg = c[0] === "!", f = neg ? c.slice(1) : c; return '<span class="cond">only if ' + (neg ? "you did NOT " : "you ") + esc(FLAG[f] || f) + "</span>"; }
+  var counts = {}, total = 0, html = "";
+  Object.keys(SCENES).forEach(function (id) {
+    var s = SCENES[id];
+    html += '<section class="scene"><header><span class="id">' + id + "</span><h2>" + esc(s.ending ? "Ending: " + s.ending : "Ch. " + s.chapter + " · " + CHAPTERS[s.chapter]) + '</h2><span class="meta">' + esc(s.where + " · " + s.when) + (s.topic ? " · " + esc(s.topic) : "") + "</span></header>";
+    html += '<div class="tbl"><table><thead><tr><th>File</th><th>Who</th><th>Line</th></tr></thead><tbody>';
+    s.lines.forEach(function (l, i) {
+      var c = CAST[l.who] || { name: l.who, actor: "?" }; total++;
+      counts[c.actor] = (counts[c.actor] || 0) + 1;
+      html += '<tr data-actor="' + esc(c.actor) + '"><td class="file">' + id + "-" + (i + 1) + (AUDIO.ext || ".mp3") + '</td><td class="who a-' + esc(c.actor) + '">' + esc(c.name || "Narrator") + "<small>" + esc(c.actor) + "</small></td><td>" + esc(l.text) + condText(l.if) + (l.talk ? '<span class="cond">optional: when the player checks ' + esc((CAST[l.talk] && CAST[l.talk].name) || l.talk) + "</span>" : "") + "</td></tr>";
+    });
+    html += "</tbody></table></div>";
+    if (s.steps) html += '<details class="steps"><summary>Staging on the ' + esc(s.map) + ' map (' + s.steps.length + ' steps)</summary><ol>' + s.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol></details>";
+    if (s.choices) html += '<div class="choices"><b>Choices:</b>' + s.choices.map(function (c) { return esc(c.label) + " → " + esc(c.to); }).join("<span>·</span>") + "</div>";
+    else if (s.next) html += '<div class="choices"><b>Next:</b> ' + esc(s.next) + "</div>";
+    html += "</section>";
+  });
+  document.getElementById("scenes").innerHTML = html;
+  document.getElementById("stats").innerHTML = "<span>" + total + " lines</span>" + Object.keys(counts).map(function (a) { return "<span>" + esc(a) + ": " + counts[a] + " lines</span>"; }).join("");
+  var actors = ["Everyone"].concat(Object.keys(counts));
+  var f = document.getElementById("filters");
+  actors.forEach(function (a, i) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = a === "Everyone" ? "All lines" : "Only " + a; b.setAttribute("aria-pressed", String(i === 0));
+    b.addEventListener("click", function () {
+      [].forEach.call(f.children, function (x) { x.setAttribute("aria-pressed", "false"); }); b.setAttribute("aria-pressed", "true");
+      [].forEach.call(document.querySelectorAll("tr[data-actor]"), function (tr) { tr.hidden = a !== "Everyone" && tr.dataset.actor !== a; });
+    });
+    f.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>

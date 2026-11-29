@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Across the Mekong</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Literata:ital,opsz,wght@1,7..72,500&display=swap">
+<style>
+/* Layout: a full-screen "screening room". Scene art fills the frame, a title card sits top-left,
+   subtitles sit bottom-center, and choices rise from the bottom with a draining timer, like interactive TV.
+   Deliberately single-theme (dark), because it imitates a streaming player. */
+:root {
+  color-scheme: dark;
+  --black: #07080c;
+  --text: #f3f1ec;
+  --dim: #a9adb8;
+  --faint: rgba(255,255,255,0.14);
+  --red: #e0332b;          /* paj ntaub red */
+  --indigo: #3446b8;       /* paj ntaub indigo */
+  --green: #3fae7f;
+  --panel: rgba(12,14,22,0.92);
+  --font-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-quote: "Literata", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--black); color: var(--text); font-family: var(--font-ui); overflow: hidden; }
+button { font: inherit; color: inherit; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.subs:focus { outline: none; }
+
+#stage { position: fixed; inset: 0; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vignette { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, transparent 35%, rgba(0,0,0,0.75) 100%),
+              linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 45%); }
+
+/* HUD */
+.hud { position: absolute; top: 0; left: 0; right: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.logo { font-family: var(--font-display); font-weight: 900; font-stretch: 70%; letter-spacing: 0.02em; text-transform: uppercase; font-size: 1.1rem; color: var(--red); white-space: nowrap; }
+.hud-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.hud-btn { background: rgba(0,0,0,0.35); border: 1px solid var(--faint); border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: var(--dim); }
+.hud-btn:hover { color: var(--text); border-color: var(--dim); }
+.hud-btn[aria-pressed="true"] { color: var(--text); }
+
+/* Title card */
+.card { position: absolute; z-index: 3; top: 18%; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 40rem; padding-left: clamp(0px, 4vw, 48px); opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
+.card.show { opacity: 1; }
+.card .chap { font-family: var(--font-display); font-weight: 700; font-stretch: 100%; font-size: 0.8rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--red); }
+.card h2 { margin: 6px 0 8px; font-family: var(--font-display); font-weight: 900; font-stretch: 68%; text-transform: uppercase; line-height: 0.92; font-size: clamp(2.6rem, 11vw, 5.5rem); letter-spacing: 0.005em; text-wrap: balance; }
+.card .place { font-size: 1rem; color: var(--dim); }
+.chip { display: inline-block; margin-top: 12px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px; padding: 3px 7px; }
+.chip.t-Refugees { color: #8fb3ff; }
+.chip.t-Settler { color: #ffb36b; }
+.chip.t-Model { color: #f58bd0; }
+.chip.t-Yellow { color: #ffd84a; }
+
+/* Subtitles */
+.subs { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(16% + env(safe-area-inset-bottom, 0px));
+  width: min(46rem, calc(100% - 32px)); text-align: center; cursor: pointer; }
+.subs .who { font-family: var(--font-display); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--red); min-height: 1.2em; margin-bottom: 6px; }
+.subs .line { font-size: clamp(1.15rem, 3.4vw, 1.65rem); line-height: 1.4; font-weight: 500; text-shadow: 0 2px 10px rgba(0,0,0,0.9), 0 0 2px #000; text-wrap: balance; }
+.subs .line.quote { font-family: var(--font-quote); font-style: italic; }
+.subs .line.in { animation: subIn 0.45s ease both; }
+@keyframes subIn { from { opacity: 0.001; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.progress { display: flex; gap: 4px; justify-content: center; margin-top: 14px; }
+.progress i { width: 18px; height: 3px; background: var(--faint); border-radius: 2px; }
+.progress i.on { background: var(--text); }
+.tap { margin-top: 10px; font-size: 0.75rem; color: var(--dim); letter-spacing: 0.06em; }
+
+/* Choices */
+.choices { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; padding-bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-top: 18px;
+  background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.6) 70%, transparent);
+  transform: translateY(105%); transition: transform 0.45s cubic-bezier(.2,.8,.2,1); }
+.choices.show { transform: none; }
+.timer { height: 4px; background: var(--faint); border-radius: 2px; overflow: hidden; max-width: 52rem; margin: 0 auto 14px; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--text); transform-origin: left center; }
+.timer.off { visibility: hidden; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 10px; max-width: 52rem; margin: 0 auto; }
+.opt { position: relative; min-height: 64px; padding: 14px 16px; text-align: center; cursor: pointer;
+  background: rgba(20,22,32,0.85); border: 2px solid var(--faint); border-radius: 6px;
+  font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; letter-spacing: 0.03em; font-size: clamp(1rem, 2.6vw, 1.25rem);
+  transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.opt:hover:not(:disabled), .opt:focus-visible { border-color: var(--text); background: rgba(40,44,62,0.95); transform: translateY(-2px); }
+.opt .key { position: absolute; top: 6px; left: 8px; font-family: var(--font-ui); font-size: 0.68rem; font-weight: 600; color: var(--dim); }
+.opt .lock { display: block; margin-top: 4px; font-family: var(--font-ui); font-weight: 500; font-size: 0.78rem; text-transform: none; letter-spacing: 0; color: var(--dim); }
+.opt:disabled { cursor: not-allowed; opacity: 0.45; }
+.opt.picked { border-color: var(--red); background: rgba(224,51,43,0.25); }
+
+/* History panel */
+.panel { position: absolute; z-index: 9; top: 0; right: 0; bottom: 0; width: min(28rem, 100%); background: var(--panel); border-left: 1px solid var(--faint);
+  padding-top: max(20px, env(safe-area-inset-top, 0px)); padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  overflow-y: auto; transform: translateX(102%); transition: transform 0.35s ease; }
+.panel.show { transform: none; }
+.panel .eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--red); }
+.panel h3 { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; text-transform: uppercase; font-size: 2rem; line-height: 1; margin: 8px 0 14px; }
+.panel p { line-height: 1.6; color: #d7d8de; margin: 0 0 12px; }
+.panel .close { margin-top: 8px; }
+
+/* Full-screen overlays: title + ending */
+.screen { position: absolute; inset: 0; z-index: 7; overflow-y: auto; display: flex; flex-direction: column; justify-content: center;
+  padding-top: max(56px, env(safe-area-inset-top, 0px)); padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(90deg, rgba(5,6,10,0.97) 0%, rgba(5,6,10,0.85) 55%, rgba(5,6,10,0.4) 100%); }
+.screen[hidden] { display: none !important; }
+.screen-inner { width: 100%; max-width: 44rem; margin: 0 auto 0 clamp(0px, 6vw, 80px); display: flex; flex-direction: column; gap: 16px; }
+.badge-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; color: var(--dim); }
+.badge { border: 1px solid var(--dim); padding: 1px 6px; font-size: 0.75rem; color: var(--text); }
+.series { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--red); display: flex; align-items: center; gap: 8px; }
+.series b { display: inline-block; width: 18px; height: 22px; background: var(--red); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.big-title { font-family: var(--font-display); font-weight: 900; font-stretch: 62%; text-transform: uppercase; line-height: 0.86; font-size: clamp(3.6rem, 17vw, 8.5rem); margin: 0; letter-spacing: -0.005em; }
+.big-title span { color: var(--red); }
+.synopsis { font-size: 1.05rem; line-height: 1.55; color: #dcdde2; max-width: 36rem; margin: 0; }
+.warn { font-size: 0.85rem; color: var(--dim); max-width: 36rem; margin: 0; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.play { display: inline-flex; align-items: center; gap: 10px; background: var(--text); color: var(--black); border: 0; border-radius: 4px; padding: 12px 26px; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.play::before { content: ""; width: 0; height: 0; border-left: 14px solid currentColor; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+.play:hover { background: #fff; }
+.ghost { background: rgba(120,124,140,0.4); color: var(--text); border: 0; border-radius: 4px; padding: 12px 22px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.ghost:hover { background: rgba(140,144,160,0.55); }
+.credits { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 8px 18px; font-size: 0.88rem; max-width: 36rem; }
+.credits div { min-width: 0; }
+.credits span { display: block; color: var(--dim); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.topics { display: flex; gap: 8px; flex-wrap: wrap; }
+.topics .chip { margin: 0; }
+.found { font-size: 0.85rem; color: var(--dim); }
+.end-label { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--green); }
+.trail { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.trail li { font-size: 0.8rem; border: 1px solid var(--faint); border-radius: 999px; padding: 3px 10px; color: #dcdde2; }
+.discuss { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: #dcdde2; max-width: 38rem; }
+.discuss b { color: var(--text); }
+details.sources { font-size: 0.85rem; color: var(--dim); max-width: 38rem; }
+details.sources summary { cursor: pointer; font-weight: 700; color: var(--text); }
+details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; }
+.band { height: 10px; width: 100%; max-width: 20rem; background:
+  linear-gradient(135deg, var(--red) 25%, transparent 25%) 0 0 / 20px 20px,
+  linear-gradient(225deg, var(--red) 25%, transparent 25%) 0 0 / 20px 20px,
+  var(--indigo); }
+
+@media (max-width: 520px) {
+  .hud-btn .lbl { display: none; }
+  .card { top: 13%; }
+  .subs { bottom: calc(14% + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subs .line.in { animation: none; }
+  .choices, .panel, .card { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="vignette"></div>
+
+  <header class="hud">
+    <div class="logo">Across the Mekong</div>
+    <div class="hud-btns">
+      <button class="hud-btn" id="btnHistory" type="button" title="What really happened (H)">ⓘ <span class="lbl">History</span></button>
+      <button class="hud-btn" id="btnTimer" type="button" aria-pressed="true" title="Turn the choice timer on or off">⏱ <span class="lbl" id="timerLbl">Timer on</span></button>
+      <button class="hud-btn" id="btnAuto" type="button" aria-pressed="true" title="Advance lines automatically">▶ <span class="lbl" id="autoLbl">Auto</span></button>
+      <button class="hud-btn" id="btnMenu" type="button" title="Back to the title screen">☰ <span class="lbl">Menu</span></button>
+    </div>
+  </header>
+
+  <div class="card" id="card" aria-live="polite">
+    <div class="chap" id="cardChap"></div>
+    <h2 id="cardTitle"></h2>
+    <div class="place" id="cardPlace"></div>
+    <div id="cardTopic"></div>
+  </div>
+
+  <div class="subs" id="subs" role="button" tabindex="0" aria-label="Next line">
+    <div class="who" id="who"></div>
+    <div class="line" id="line" aria-live="polite"></div>
+    <div class="progress" id="progress"></div>
+    <div class="tap" id="tap">Click or press Space to continue</div>
+  </div>
+
+  <div class="choices" id="choices">
+    <div class="timer" id="timer"><i id="timerBar"></i></div>
+    <div class="opts" id="opts"></div>
+  </div>
+
+  <aside class="panel" id="panel" aria-labelledby="panelTitle">
+    <div class="eyebrow">What really happened</div>
+    <h3 id="panelTitle"></h3>
+    <div id="panelBody"></div>
+    <button class="ghost close" id="panelClose" type="button">Back to the story</button>
+  </aside>
+
+  <section class="screen" id="titleScreen">
+    <div class="screen-inner">
+      <div class="series"><b></b>Interactive history</div>
+      <h1 class="big-title">Across<br><span>the</span> Mekong</h1>
+      <div class="badge-row"><span>1975 – 1983</span><span class="badge">13+</span><span>5 chapters</span><span>6 endings</span><span>You decide</span></div>
+      <p class="synopsis">You're ten years old in the mountains of Laos when the war ends and your side loses. Your family has to run. Every choice you make was faced by real refugees, and not every path leads to safety.</p>
+      <div class="topics" id="topicChips"></div>
+      <div class="row">
+        <button class="play" id="btnPlay" type="button">Play</button>
+        <button class="ghost" id="btnResume" type="button" hidden>Resume</button>
+      </div>
+      <p class="warn">Includes war, violence, racism and loss. The family is fictional. The history is real. Press ⓘ History anytime to see what really happened.</p>
+      <div class="found" id="foundTitle"></div>
+      <div class="band" aria-hidden="true"></div>
+      <div class="credits" id="credits"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="endScreen" hidden>
+    <div class="screen-inner">
+      <div class="end-label">Ending</div>
+      <h2 class="big-title" id="endTitle"></h2>
+      <div class="found" id="foundEnd"></div>
+      <div><div class="found" style="margin-bottom:8px">Your choices</div><ol class="trail" id="trail"></ol></div>
+      <div class="row">
+        <button class="play" id="btnAgain" type="button">Play again</button>
+        <button class="ghost" id="btnEndHistory" type="button">What really happened</button>
+      </div>
+      <div>
+        <div class="found" style="margin-bottom:8px">Talk about it</div>
+        <ol class="discuss" id="discuss"></ol>
+      </div>
+      <details class="sources"><summary>Sources and further reading</summary><ul id="sources"></ul></details>
+    </div>
+  </section>
+</div>
+
+<script src="story.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TIMER_SECONDS = 15;
+
+  /* ---------------- Background art ---------------- */
+  var MOODS = {
+    fire:  { sky: ["#1a0d08", "#3a1a0c", "#09060a"], fx: "embers", glow: "rgba(255,120,40,0.35)" },
+    dust:  { sky: ["#3b2414", "#8a4a22", "#20120a"], fx: "dust",   glow: "rgba(255,170,90,0.28)" },
+    night: { sky: ["#05070f", "#0d1430", "#05060b"], fx: "stars",  glow: "rgba(90,120,255,0.12)" },
+    rain:  { sky: ["#07110c", "#12291e", "#050a07"], fx: "rain",   glow: "rgba(80,180,120,0.12)" },
+    river: { sky: ["#03050d", "#0b1636", "#02030a"], fx: "river",  glow: "rgba(255,210,120,0.18)" },
+    dawn:  { sky: ["#1b1630", "#b35a46", "#2a1a24"], fx: "dust",   glow: "rgba(255,190,120,0.35)" },
+    camp:  { sky: ["#2a1d12", "#6b4a2a", "#1a120b"], fx: "dust",   glow: "rgba(255,200,120,0.22)" },
+    snow:  { sky: ["#0c1220", "#2a3a58", "#0a0e18"], fx: "snow",   glow: "rgba(180,210,255,0.18)" },
+    city:  { sky: ["#0b0c16", "#1d2140", "#08080f"], fx: "bokeh",  glow: "rgba(120,140,255,0.18)" },
+    rally: { sky: ["#170b08", "#4a1e14", "#0b0606"], fx: "bokehWarm", glow: "rgba(255,150,80,0.3)" }
+  };
+  var cv = $("bg"), cx = cv.getContext("2d"), W = 0, H = 0, DPR = 1, mood = MOODS.night, parts = [], t0 = performance.now();
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    seed();
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function seed() {
+    parts = [];
+    var n = { embers: 70, dust: 90, stars: 160, rain: 220, river: 140, snow: 160, bokeh: 40, bokehWarm: 46 }[mood.fx] || 60;
+    for (var i = 0; i < n; i++) parts.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.5, 1), s: rnd(0.3, 1), p: rnd(0, 6.28) });
+  }
+  function setMood(name) { mood = MOODS[name] || MOODS.night; seed(); if (reduced) draw(performance.now()); }
+  function draw(now) {
+    var t = (now - t0) / 1000, g = cx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, mood.sky[0]); g.addColorStop(0.62, mood.sky[1]); g.addColorStop(1, mood.sky[2]);
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    var rg = cx.createRadialGradient(W * 0.7, H * 0.62, 0, W * 0.7, H * 0.62, Math.max(W, H) * 0.6);
+    rg.addColorStop(0, mood.glow); rg.addColorStop(1, "rgba(0,0,0,0)");
+    cx.fillStyle = rg; cx.fillRect(0, 0, W, H);
+    // mountain ridges for the Laos scenes
+    if (mood.fx !== "bokeh" && mood.fx !== "bokehWarm" && mood.fx !== "snow" && mood.fx !== "river") ridges(t);
+    var fx = mood.fx;
+    for (var i = 0; i < parts.length; i++) {
+      var q = parts[i];
+      if (fx === "embers") {
+        q.y -= q.s * 0.8; q.x += Math.sin(t * 1.5 + q.p) * 0.3; if (q.y < H * 0.2) { q.y = H + 5; q.x = rnd(0, W); }
+        cx.fillStyle = "rgba(255," + (120 + (q.p * 20 | 0)) + ",50," + (0.35 + 0.5 * q.r) + ")";
+        cx.beginPath(); cx.arc(q.x, q.y, 1 + q.r * 1.6, 0, 6.28); cx.fill();
+      } else if (fx === "dust") {
+        q.x += q.s * 0.35; q.y += Math.sin(t + q.p) * 0.15; if (q.x > W + 5) q.x = -5;
+        cx.fillStyle = "rgba(255,215,160," + (0.12 + 0.25 * q.r) + ")";
+        cx.beginPath(); cx.arc(q.x, q.y, 0.8 + q.r * 1.8, 0, 6.28); cx.fill();
+      } else if (fx === "stars") {
+        if (q.y > H * 0.7) q.y = rnd(0, H * 0.7);
+        cx.fillStyle = "rgba(220,230,255," + (0.25 + 0.6 * Math.abs(Math.sin(t * q.s + q.p))) + ")";
+        cx.fillRect(q.x, q.y, q.r * 1.8, q.r * 1.8);
+      } else if (fx === "rain") {
+        q.y += 9 + q.s * 8; q.x -= 2; if (q.y > H) { q.y = -20; q.x = rnd(0, W + 100); }
+        cx.strokeStyle = "rgba(170,220,200," + (0.12 + 0.2 * q.r) + ")"; cx.lineWidth = 1;
+        cx.beginPath(); cx.moveTo(q.x, q.y); cx.lineTo(q.x - 3, q.y + 14 + q.s * 8); cx.stroke();
+      } else if (fx === "river") {
+        var horizon = H * 0.5;
+        if (i < 18) { // far-bank lights of Thailand
+          var lx = (i / 18) * W + Math.sin(q.p) * 30, ly = horizon - 4;
+          cx.fillStyle = "rgba(255,210,130," + (0.5 + 0.4 * Math.sin(t * 2 + q.p)) + ")";
+          cx.beginPath(); cx.arc(lx, ly, 1.6, 0, 6.28); cx.fill();
+          cx.fillStyle = "rgba(255,200,120,0.08)"; cx.fillRect(lx - 1, horizon, 2, H * 0.25);
+        } else {
+          if (q.y < horizon) q.y = rnd(horizon, H);
+          q.x += 0.4 + q.s * 0.9; if (q.x > W + 40) q.x = -40;
+          var depth = (q.y - horizon) / (H - horizon);
+          cx.strokeStyle = "rgba(140,170,255," + (0.05 + 0.18 * depth) + ")"; cx.lineWidth = 1;
+          cx.beginPath(); cx.moveTo(q.x, q.y); cx.lineTo(q.x + 10 + depth * 50, q.y); cx.stroke();
+        }
+      } else if (fx === "snow") {
+        q.y += 0.4 + q.s * 1.1; q.x += Math.sin(t * 0.8 + q.p) * 0.5; if (q.y > H) { q.y = -5; q.x = rnd(0, W); }
+        cx.fillStyle = "rgba(240,245,255," + (0.35 + 0.5 * q.r) + ")";
+        cx.beginPath(); cx.arc(q.x, q.y, 0.8 + q.r * 2.2, 0, 6.28); cx.fill();
+      } else if (fx === "bokeh" || fx === "bokehWarm") {
+        q.x += Math.sin(t * 0.2 + q.p) * 0.15;
+        var warm = fx === "bokehWarm";
+        cx.fillStyle = warm ? "rgba(255," + (140 + (q.p * 15 | 0)) + ",70," + (0.05 + 0.1 * q.r) + ")" : "rgba(" + (120 + (q.p * 15 | 0)) + ",150,255," + (0.04 + 0.09 * q.r) + ")";
+        cx.beginPath(); cx.arc(q.x, q.y * 0.9 + H * 0.05, 10 + q.r * 34, 0, 6.28); cx.fill();
+      }
+    }
+    if (mood.fx === "river") {
+      cx.fillStyle = "rgba(2,3,8,0.9)"; cx.fillRect(0, H * 0.5 - 2, W, 3);
+    }
+  }
+  function ridges(t) {
+    var layers = [[0.58, 0.18, "rgba(0,0,0,0.35)"], [0.68, 0.12, "rgba(0,0,0,0.5)"], [0.8, 0.08, "rgba(0,0,0,0.7)"]];
+    layers.forEach(function (L, k) {
+      cx.fillStyle = L[2]; cx.beginPath(); cx.moveTo(0, H);
+      for (var x = 0; x <= W + 20; x += 20) {
+        var y = H * L[0] - (Math.sin(x * 0.004 + k * 2) * 0.5 + Math.sin(x * 0.011 + k) * 0.3 + Math.sin(x * 0.0017 + k * 5) * 0.6) * H * L[1];
+        cx.lineTo(x, y);
+      }
+      cx.lineTo(W, H); cx.closePath(); cx.fill();
+    });
+  }
+  function loop(now) { draw(now); if (!reduced) requestAnimationFrame(loop); }
+  window.addEventListener("resize", function () { resize(); if (reduced) draw(performance.now()); });
+  resize(); requestAnimationFrame(loop);
+
+  /* ---------------- State ---------------- */
+  var KEY = "atm2-";
+  function store(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
+  function fresh() { return { scene: null, line: 0, flags: {}, trail: [], lastCard: "" }; }
+  var S = fresh();
+  var found = load("found", {});
+  var opts = { timer: load("timer", true), auto: load("auto", true) };
+  var ENDINGS = Object.keys(SCENES).filter(function (k) { return SCENES[k].ending; });
+
+  var lineTimer = null, choiceTimer = null, choiceStart = 0, choiceRaf = null, audio = null, phase = "title", visible = [];
+
+  function cond(c) {
+    if (!c) return true;
+    var neg = c.charAt(0) === "!", f = neg ? c.slice(1) : c;
+    return neg ? !S.flags[f] : !!S.flags[f];
+  }
+  function topicClass(t) { return "chip t-" + String(t).split(" ")[0]; }
+
+  /* ---------------- Title screen ---------------- */
+  function buildStatic() {
+    $("credits").innerHTML = CREDITS.map(function (c) { return "<div><span>" + esc(c.role) + "</span>" + esc(c.name) + "</div>"; }).join("");
+    $("topicChips").innerHTML = ["Refugees", "Settler colonialism", "Model minority", "Yellow Power"].map(function (t) { return '<span class="' + topicClass(t) + '">' + t + "</span>"; }).join("");
+    $("discuss").innerHTML = DISCUSSION.map(function (d) { return "<li><b>" + esc(d.topic) + ".</b> " + esc(d.q) + "</li>"; }).join("");
+    $("sources").innerHTML = SOURCES.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function foundText() { var n = ENDINGS.filter(function (k) { return found[k]; }).length; return n ? "Endings found: " + n + " of " + ENDINGS.length : ""; }
+
+  function showTitle() {
+    stopAll(); phase = "title";
+    setMood("river");
+    $("titleScreen").hidden = false; $("endScreen").hidden = true;
+    $("card").classList.remove("show"); $("subs").style.visibility = "hidden";
+    $("foundTitle").textContent = foundText();
+    $("btnResume").hidden = !(S.scene && !SCENES[S.scene].ending);
+    setTimeout(function () { $("btnPlay").focus(); }, 50);
+  }
+
+  /* ---------------- Scene playback ---------------- */
+  function startScene(id) {
+    stopAll();
+    var sc = SCENES[id]; if (!sc) return;
+    S.scene = id; S.line = 0;
+    (sc.set || []).forEach(function (f) { S.flags[f] = true; });
+    if (sc.ending) { found[id] = true; store("found", found); }
+    enterScene(true);
+  }
+  function enterScene(fresh) {
+    var sc = SCENES[S.scene];
+    phase = "lines";
+    $("titleScreen").hidden = true; $("endScreen").hidden = true;
+    $("subs").style.visibility = "visible";
+    hideChoices();
+    $("subs").focus({ preventScroll: true });
+    setMood(sc.mood);
+    visible = sc.lines.map(function (l, i) { return { l: l, n: i + 1 }; }).filter(function (o) { return !o.l.talk && cond(o.l.if); });
+    var cardKey = sc.chapter + "|" + sc.where + "|" + sc.when;
+    var showCard = fresh && cardKey !== S.lastCard;
+    S.lastCard = cardKey;
+    $("cardChap").textContent = sc.ending ? "Ending" : "Chapter " + sc.chapter;
+    $("cardTitle").textContent = sc.ending ? sc.ending : CHAPTERS[sc.chapter];
+    $("cardPlace").textContent = sc.where + " · " + sc.when;
+    $("cardTopic").innerHTML = sc.topic ? '<span class="' + topicClass(sc.topic) + '">' + esc(sc.topic) + "</span>" : "";
+    $("card").classList.add("show");
+    clearTimeout(cardHide);
+    if (showCard) {
+      $("who").textContent = ""; $("line").textContent = ""; $("progress").innerHTML = ""; $("tap").textContent = "";
+      lineTimer = setTimeout(function () { showLine(S.line); }, reduced ? 600 : 2200);
+    } else {
+      showLine(S.line);
+    }
+    save();
+  }
+  var cardHide = null;
+
+  function showLine(i) {
+    clearTimeout(lineTimer); stopAudio();
+    var sc = SCENES[S.scene];
+    if (i >= visible.length) { return afterLines(); }
+    S.line = i;
+    if (i === 1) { cardHide = setTimeout(function () { $("card").classList.remove("show"); }, 400); }
+    var o = visible[i], who = CAST[o.l.who] || { name: "" }, text = o.l.text;
+    $("who").textContent = who.name;
+    var el = $("line");
+    el.className = "line" + (o.l.who === "narrator" && /^“/.test(text) ? " quote" : "");
+    void el.offsetWidth; el.classList.add("in");
+    el.textContent = text;
+    $("progress").innerHTML = visible.map(function (_, k) { return '<i class="' + (k <= i ? "on" : "") + '"></i>'; }).join("");
+    $("tap").textContent = opts.auto ? "Click or press Space to skip ahead" : "Click or press Space to continue";
+    var words = text.split(/\s+/).length;
+    var dur = Math.max(2600, words * 330 + 1400);
+    if (AUDIO && AUDIO.enabled) {
+      audio = new Audio(AUDIO.folder + S.scene + "-" + o.n + AUDIO.ext);
+      audio.addEventListener("ended", function () { if (opts.auto) next(); });
+      audio.addEventListener("error", function () { audio = null; if (opts.auto) lineTimer = setTimeout(next, dur); });
+      audio.play().catch(function () { if (opts.auto && audio) { audio = null; lineTimer = setTimeout(next, dur); } });
+    } else if (opts.auto) {
+      lineTimer = setTimeout(next, dur);
+    }
+    save();
+  }
+  function next() {
+    if (phase !== "lines" || isPanelOpen()) return;
+    clearTimeout(lineTimer);
+    if (S.line === 0 && $("line").textContent === "") return showLine(0);
+    showLine(S.line + 1);
+  }
+  function afterLines() {
+    var sc = SCENES[S.scene];
+    if (sc.ending) return showEnd();
+    if (sc.next) return startScene(sc.next);
+    showChoices();
+  }
+
+  /* ---------------- Choices ---------------- */
+  var current = [];
+  function showChoices() {
+    phase = "choice";
+    var sc = SCENES[S.scene];
+    $("tap").textContent = "";
+    current = sc.choices.map(function (c) { return Object.assign({}, c, { disabled: c.needs ? !S.flags[c.needs] : false }); });
+    var box = $("opts"); box.innerHTML = "";
+    current.forEach(function (c, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.id = "opt-" + i; b.disabled = c.disabled;
+      b.innerHTML = '<span class="key">' + (i + 1) + "</span>" + esc(c.label) + (c.disabled && c.locked ? '<span class="lock">' + esc(c.locked) + "</span>" : "");
+      b.addEventListener("click", function () { pick(i); });
+      box.appendChild(b);
+    });
+    $("choices").classList.add("show");
+    $("timer").classList.toggle("off", !opts.timer);
+    var first = box.querySelector(".opt:not(:disabled)"); if (first) first.focus({ preventScroll: true });
+    startCountdown();
+  }
+  function startCountdown() {
+    cancelAnimationFrame(choiceRaf); clearTimeout(choiceTimer);
+    var bar = $("timerBar"); bar.style.transform = "scaleX(1)";
+    if (!opts.timer) return;
+    choiceStart = performance.now();
+    (function tick(now) {
+      if (isPanelOpen()) { choiceStart += 16; }
+      var left = 1 - (now - choiceStart) / (TIMER_SECONDS * 1000);
+      bar.style.transform = "scaleX(" + Math.max(0, left) + ")";
+      if (left <= 0) { var d = defaultIndex(); return pick(d); }
+      choiceRaf = requestAnimationFrame(tick);
+    })(performance.now());
+  }
+  function defaultIndex() {
+    var d = -1;
+    current.forEach(function (c, i) { if (c.default && !c.disabled) d = i; });
+    if (d < 0) current.some(function (c, i) { if (!c.disabled) { d = i; return true; } });
+    return d;
+  }
+  function pick(i) {
+    var c = current[i]; if (!c || c.disabled || phase !== "choice") return;
+    phase = "picked"; cancelAnimationFrame(choiceRaf);
+    $("opt-" + i).classList.add("picked");
+    (c.set || []).forEach(function (f) { S.flags[f] = true; });
+    S.trail.push(c.label);
+    setTimeout(function () { hideChoices(); startScene(c.to); }, reduced ? 100 : 550);
+  }
+  function hideChoices() { $("choices").classList.remove("show"); cancelAnimationFrame(choiceRaf); }
+
+  /* ---------------- Ending ---------------- */
+  function showEnd() {
+    phase = "end";
+    var sc = SCENES[S.scene];
+    $("endTitle").textContent = sc.ending;
+    $("foundEnd").textContent = foundText();
+    $("trail").innerHTML = S.trail.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") || "<li>No choices yet</li>";
+    $("endScreen").hidden = false; $("subs").style.visibility = "hidden"; $("card").classList.remove("show");
+    setTimeout(function () { $("btnAgain").focus(); }, 50);
+    save();
+  }
+
+  /* ---------------- History panel ---------------- */
+  function isPanelOpen() { return $("panel").classList.contains("show"); }
+  function openPanel() {
+    var sc = SCENES[S.scene] || SCENES[START];
+    $("panelTitle").textContent = sc.note.title;
+    $("panelBody").innerHTML = sc.note.text.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+    $("panel").classList.add("show");
+    clearTimeout(lineTimer); stopAudio();
+    $("panelClose").focus();
+  }
+  function closePanel() {
+    $("panel").classList.remove("show");
+    if (phase === "lines") showLine(S.line);
+  }
+
+  /* ---------------- Controls ---------------- */
+  function stopAudio() { if (audio) { try { audio.pause(); } catch (e) {} audio = null; } }
+  function stopAll() { clearTimeout(lineTimer); clearTimeout(cardHide); cancelAnimationFrame(choiceRaf); stopAudio(); hideChoices(); }
+  function save() { try { sessionStorage.setItem(KEY + "state", JSON.stringify(S)); } catch (e) {} }
+  function newGame() { S = fresh(); startScene(START); }
+
+  $("btnPlay").addEventListener("click", newGame);
+  $("btnResume").addEventListener("click", function () { enterScene(false); });
+  $("btnAgain").addEventListener("click", newGame);
+  $("btnEndHistory").addEventListener("click", openPanel);
+  $("btnMenu").addEventListener("click", showTitle);
+  $("btnHistory").addEventListener("click", function () { isPanelOpen() ? closePanel() : openPanel(); });
+  $("panelClose").addEventListener("click", closePanel);
+  $("subs").addEventListener("click", next);
+  function syncToggles() {
+    $("btnTimer").setAttribute("aria-pressed", String(opts.timer)); $("timerLbl").textContent = opts.timer ? "Timer on" : "Timer off";
+    $("btnAuto").setAttribute("aria-pressed", String(opts.auto)); $("autoLbl").textContent = opts.auto ? "Auto" : "Manual";
+  }
+  $("btnTimer").addEventListener("click", function () {
+    opts.timer = !opts.timer; store("timer", opts.timer); syncToggles();
+    if (phase === "choice") { $("timer").classList.toggle("off", !opts.timer); startCountdown(); }
+  });
+  $("btnAuto").addEventListener("click", function () {
+    opts.auto = !opts.auto; store("auto", opts.auto); syncToggles();
+    if (phase === "lines") showLine(S.line);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === "h" || k === "H") { e.preventDefault(); isPanelOpen() ? closePanel() : (phase !== "title" && openPanel()); return; }
+    if (k === "Escape" && isPanelOpen()) { closePanel(); return; }
+    if (phase === "lines" && (k === " " || k === "Enter" || k === "ArrowRight")) {
+      if (document.activeElement && document.activeElement.tagName === "BUTTON" && document.activeElement !== $("subs")) return;
+      e.preventDefault(); next(); return;
+    }
+    if (phase === "choice") { var n = parseInt(k, 10); if (n >= 1 && n <= current.length) { e.preventDefault(); pick(n - 1); } }
+  });
+
+  /* ---------------- Boot ---------------- */
+  buildStatic(); syncToggles();
+  function start(data) {
+    var saved = data && data.S;
+    if (!saved) { try { saved = JSON.parse(sessionStorage.getItem(KEY + "state") || "null"); } catch (e) { saved = null; } }
+    if (saved && saved.scene && SCENES[saved.scene]) S = Object.assign(fresh(), saved);
+    if (data && data.S && data.phase && data.phase !== "title" && S.scene) {
+      if (SCENES[S.scene].ending) { showEnd(); } else { enterScene(false); }
+    } else {
+      showTitle();
+    }
+  }
+  if (window.claude && window.claude.hot && window.claude.hot.snapshot) {
+    window.claude.hot.snapshot(function () { return { S: S, phase: phase }; });
+  }
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>

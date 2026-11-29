@@ -1,0 +1,1055 @@
+/*
+  ENGINE: game loop, input, movement, camera, cutscenes, dialogue, menus, sound.
+  Reads the story from story.js, maps from maps.js and art from sprites.js.
+*/
+(function () {
+  "use strict";
+  var W = 240, H = 160, TS = 16;
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "atm3-";
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
+  function store(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function mk(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SET = Object.assign({ timer: true, sound: true, shake: !reduced, touch: "auto", fx: true }, load("settings", {}));
+  function saveSettings() { store("settings", SET); }
+
+  /* ================= Canvas ================= */
+  var screen = $("screen"), sctx = screen.getContext("2d");
+  var buf = mk(W, H), ctx = buf.getContext("2d");
+  var lbuf = mk(W, H), lctx = lbuf.getContext("2d");
+  var blitScale = 1;
+
+  /* ================= Input ================= */
+  var KEYMAP = {
+    ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
+    KeyZ: "a", Enter: "a", Space: "a", NumpadEnter: "a", KeyX: "b", Escape: "b", Backspace: "b", KeyH: "hist", KeyM: "menu",
+    Digit1: "n1", Digit2: "n2", Digit3: "n3", Numpad1: "n1", Numpad2: "n2", Numpad3: "n3"
+  };
+  var held = {}, hits = {}, lastDir = null;
+  function press(k) { if (!held[k]) hits[k] = true; held[k] = true; if (k === "up" || k === "down" || k === "left" || k === "right") lastDir = k; audioInit(); }
+  function release(k) { held[k] = false; }
+  function hit(k) { var v = hits[k]; hits[k] = false; return !!v; }
+  window.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = KEYMAP[e.code]; if (!k) return;
+    e.preventDefault();
+    if (e.repeat) { held[k] = true; return; }
+    press(k);
+  });
+  window.addEventListener("keyup", function (e) { var k = KEYMAP[e.code]; if (k) release(k); });
+  window.addEventListener("blur", function () { held = {}; });
+  [].forEach.call(document.querySelectorAll("[data-k]"), function (b) {
+    var k = b.getAttribute("data-k");
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add("down"); press(k); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { b.addEventListener(ev, function () { b.classList.remove("down"); release(k); }); });
+  });
+
+  /* ================= Sound ================= */
+  var AC = null;
+  function audioInit() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (AC && AC.state === "suspended") AC.resume();
+  }
+  function tone(freq, dur, type, vol, slide) {
+    if (!SET.sound || !AC) return;
+    var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "square"; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.linearRampToValueAtTime(freq * slide, t + dur);
+    g.gain.setValueAtTime(vol || 0.03, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  var SFX = {
+    move: function () { tone(660, 0.04, "square", 0.02); },
+    select: function () { tone(880, 0.05, "square", 0.03); setTimeout(function () { tone(1320, 0.07, "square", 0.025); }, 45); },
+    back: function () { tone(440, 0.07, "square", 0.025, 0.7); },
+    bump: function () { tone(110, 0.06, "triangle", 0.05); },
+    shot: function () { tone(160, 0.18, "sawtooth", 0.06, 0.3); }
+  };
+  var PITCH = { narrator: 0, father: 300, mother: 520, grandma: 460, tou: 340, soldier: 250, boatman: 280, fighter: 290, official: 380, teacher: 360, dakota: 480, cousin: 400, organizer: 500, marcus: 330 };
+  function blip(who) {
+    if (who === "narrator") tone(260, 0.035, "triangle", 0.03);
+    else tone(PITCH[who] || 400, 0.03, "square", 0.018);
+  }
+  var voice = null;
+  function playVoice(scene, n) {
+    stopVoice();
+    if (!AUDIO || !AUDIO.enabled) return;
+    try { voice = new Audio(AUDIO.folder + scene + "-" + n + AUDIO.ext); voice.play().catch(function () {}); } catch (e) { voice = null; }
+  }
+  function stopVoice() { if (voice) { try { voice.pause(); } catch (e) {} voice = null; } }
+
+  /* ================= World ================= */
+  var world = {
+    id: null, map: null, w: 0, h: 0, ground: null, tiles: null, objs: [], lights: [], actors: {},
+    cam: { x: 0, y: 0, mode: "follow", target: "player", pan: null }, light: "day", weather: "none",
+    parts: [], fade: 1, fadeTo: null, shake: 0, t: 0, timers: [], goal: null
+  };
+  var SOLID = TILE_INFO.solid;
+  var GRASSY = ".,TbFxf";
+
+  function tileAt(x, y) { if (x < 0 || y < 0 || x >= world.w || y >= world.h) return "^"; return world.tiles[y][x]; }
+
+  function loadMap(id) {
+    var m = MAPS[id];
+    world.id = id; world.map = m; world.tiles = m.tiles; world.h = m.tiles.length; world.w = m.tiles[0].length;
+    world.objs = []; world.lights = []; world.parts = []; world.actors = {};
+    world.ground = buildGround(m);
+    for (var y = 0; y < world.h; y++) for (var x = 0; x < world.w; x++) {
+      var ch = m.tiles[y][x], o = TILE_INFO.objects[ch];
+      if (o) world.objs.push({ kind: o, x: x, y: y });
+      if (ch === "F") world.lights.push({ x: x * TS + 8, y: y * TS + 6, r: 52, fire: true });
+      if (ch === "n") world.lights.push({ x: x * TS + 8, y: y * TS + 8, r: 18 });
+    }
+  }
+
+  function buildGround(m) {
+    var c = mk(m.tiles[0].length * TS, m.tiles.length * TS), g = c.getContext("2d");
+    var T = m.tiles, RP = SPRITES.RAMPS, GR = RP.grass, DI = RP.dirt, WA = RP.water, ST = RP.straw, WO = RP.wood;
+    function at(x, y) { return (y < 0 || y >= T.length || x < 0 || x >= T[0].length) ? "^" : T[y][x]; }
+    function px(x, y, col, w, h) { g.fillStyle = col; g.fillRect(x, y, w || 1, h || 1); }
+    function h2(x, y) { var v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
+    var BUILD = "rwdn";
+    for (var y = 0; y < T.length; y++) for (var x = 0; x < T[0].length; x++) g.drawImage(SPRITES.tile(T[y][x], x, y), x * TS, y * TS);
+
+    for (var y2 = 0; y2 < T.length; y2++) for (var x2 = 0; x2 < T[0].length; x2++) {
+      var ch = T[y2][x2], X = x2 * TS, Y = y2 * TS;
+      // Dirt paths: ragged grass overhang, and a shadow where the grass lip meets the path.
+      if (ch === "=") {
+        [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (d) {
+          if (GRASSY.indexOf(at(x2 + d[0], y2 + d[1])) < 0) return;
+          for (var i = 0; i < 16; i++) {
+            var len = 1 + Math.floor(h2(X + i, Y + d[0] * 7 + d[1] * 3) * 3);
+            if (d[1] === -1) { px(X + i, Y, GR[3], 1, len); px(X + i, Y + len, DI[2]); }
+            if (d[1] === 1) { px(X + i, Y + 16 - len, GR[2], 1, len); px(X + i, Y + 16 - len, GR[4]); }
+            if (d[0] === -1) { px(X, Y + i, GR[3], len, 1); px(X + len, Y + i, DI[2]); }
+            if (d[0] === 1) { px(X + 16 - len, Y + i, GR[2], len, 1); }
+          }
+        });
+      }
+      // Rice paddies sit lower than the ground: a lit bank on top, a dark bank face, water in shadow under it.
+      if (ch === "~") {
+        if (at(x2, y2 - 1) !== "~") { px(X, Y, DI[4], 16, 1); px(X, Y + 1, DI[3], 16, 1); px(X, Y + 2, DI[1], 16, 2); px(X, Y + 4, WA[1], 16, 1); }
+        if (at(x2, y2 + 1) !== "~") { px(X, Y + 13, DI[3], 16, 1); px(X, Y + 14, DI[4], 16, 1); px(X, Y + 15, DI[2], 16, 1); }
+        if (at(x2 - 1, y2) !== "~") { px(X, Y, DI[3], 2, 16); px(X, Y, DI[4], 1, 16); px(X + 2, Y, WA[1], 1, 16); }
+        if (at(x2 + 1, y2) !== "~") { px(X + 14, Y, DI[2], 2, 16); px(X + 15, Y, DI[1], 1, 16); }
+        // Small raised banks split the paddy into separate plots.
+        if (at(x2 - 1, y2) === "~" && x2 % 3 === 0) { px(X, Y, DI[3], 2, 16); px(X, Y, DI[4], 1, 16); px(X + 2, Y, WA[1], 1, 16); }
+        if (at(x2, y2 - 1) === "~" && y2 % 2 === 0) { px(X, Y, DI[4], 16, 1); px(X, Y + 1, DI[2], 16, 1); px(X, Y + 2, WA[1], 16, 1); }
+      }
+      // Thatch roofs: a ridge cap on top, dark side edges, and a ragged eave hanging over the wall.
+      if (ch === "r") {
+        var top = at(x2, y2 - 1) !== "r", bottom = at(x2, y2 + 1) !== "r";
+        if (top) { px(X, Y, ST[0], 16, 1); px(X, Y + 1, ST[1], 16, 2); px(X, Y + 1, ST[5], 16, 1); }
+        else { g.fillStyle = "rgba(20,10,20,0.16)"; g.fillRect(X, Y, 16, 16); }
+        if (at(x2 - 1, y2) !== "r") { px(X, Y, ST[0], 1, 16); px(X + 1, Y, ST[5], 1, 16); }
+        if (at(x2 + 1, y2) !== "r") { px(X + 15, Y, ST[0], 1, 16); px(X + 13, Y, ST[1], 2, 16); }
+        if (bottom) {
+          px(X, Y + 13, ST[1], 16, 3);
+          for (var e = 0; e < 16; e++) { var hang = Math.floor(h2(X + e, Y) * 3); px(X + e, Y + 15, ST[2]); if (hang) px(X + e, Y + 16, ST[1], 1, hang); }
+        }
+      }
+      if ("wdn".indexOf(ch) >= 0) {
+        if (at(x2, y2 - 1) === "r") { g.fillStyle = "rgba(15,8,20,0.5)"; g.fillRect(X, Y + 1, 16, 4); }
+        if ("wdn".indexOf(at(x2 - 1, y2)) < 0) { px(X, Y, WO[0], 1, 16); px(X + 1, Y, WO[5], 1, 13); }
+        if ("wdn".indexOf(at(x2 + 1, y2)) < 0) { px(X + 15, Y, WO[0], 1, 16); px(X + 13, Y, WO[1], 2, 13); }
+      }
+      // Cast shadows fall down and to the right (light comes from the top-left).
+      if (BUILD.indexOf(ch) < 0 && ch !== "^") {
+        g.fillStyle = "rgba(14,22,40,0.42)";
+        if ("wdn".indexOf(at(x2, y2 - 1)) >= 0) { g.fillRect(X + 3, Y, 13, 5); g.fillRect(X + 3, Y + 5, 10, 1); }
+        if (BUILD.indexOf(at(x2 - 1, y2)) >= 0) { var sh = at(x2 - 1, y2) === "r" ? 6 : 4; g.fillRect(X, Y + (at(x2 - 1, y2 - 1) === "r" || BUILD.indexOf(at(x2 - 1, y2 - 1)) >= 0 ? 0 : 4), sh, 16); }
+        if (BUILD.indexOf(at(x2 - 1, y2 - 1)) >= 0 && "wdn".indexOf(at(x2, y2 - 1)) < 0 && BUILD.indexOf(at(x2 - 1, y2)) < 0) g.fillRect(X, Y, 5, 5);
+      }
+      if (ch === "T" || ch === "b") {
+        g.fillStyle = "rgba(12,24,34,0.4)";
+        g.beginPath(); g.ellipse(X + 11, Y + 14, ch === "T" ? 14 : 8, ch === "T" ? 5 : 3, 0, 0, 7); g.fill();
+      }
+      if (ch !== "^" && at(x2, y2 - 1) === "^") { g.fillStyle = "rgba(8,18,26,0.5)"; g.fillRect(X, Y, 16, 5); g.fillRect(X, Y + 5, 16, 2); }
+      if (ch !== "^" && at(x2 - 1, y2) === "^") { g.fillStyle = "rgba(8,18,26,0.35)"; g.fillRect(X, Y, 4, 16); }
+    }
+
+    // Forest walls: overlapping canopy clumps drawn back to front, with trunks where the forest meets open ground.
+    function disc(cx, cy, rad, col) { g.fillStyle = col; for (var yy = -rad; yy <= rad; yy++) { var hw = Math.floor(Math.sqrt(rad * rad - yy * yy) + 0.3); g.fillRect(cx - hw, cy + yy, hw * 2 + 1, 1); } }
+    var F = [];
+    for (var fy = 0; fy < T.length; fy++) for (var fx = 0; fx < T[0].length; fx++) {
+      if (T[fy][fx] !== "^") continue;
+      var edge = fy + 1 < T.length && T[fy + 1][fx] !== "^";
+      if (edge) {
+        var tx = fx * TS + 5 + Math.floor(h2(fx, fy) * 6);
+        px(tx, fy * TS + 8, WO[1], 5, 9); px(tx + 1, fy * TS + 8, WO[3], 2, 9); px(tx + 1, fy * TS + 8, WO[4], 1, 9);
+      }
+      for (var k = 0; k < 2; k++) F.push({ x: fx * TS + 4 + Math.floor(h2(fx * 3 + k, fy) * 9), y: fy * TS + 3 + k * 7 + Math.floor(h2(fx, fy * 5 + k) * 4) - (edge ? 2 : 0), r: 8 + Math.floor(h2(fx + k, fy + 9) * 4) });
+    }
+    F.sort(function (a, b) { return a.y - b.y; });
+    F.forEach(function (f) { disc(f.x, f.y, f.r + 1, GR[0]); });
+    F.forEach(function (f) { disc(f.x, f.y, f.r, GR[1]); disc(f.x - 1, f.y - 1, f.r - 2, GR[2]); disc(f.x - 2, f.y - 3, f.r - 5, GR[3]); if (f.r > 9) disc(f.x - 3, f.y - 4, f.r - 8, GR[4]); });
+    F.forEach(function (f) { for (var s = 0; s < 4; s++) { px(f.x - f.r + 2 + Math.floor(h2(f.x, f.y + s) * (f.r * 2 - 4)), f.y - f.r + 2 + Math.floor(h2(f.y, f.x + s) * f.r), s % 2 ? GR[4] : GR[2]); } });
+    return c;
+  }
+
+  /* ---------- Actors ---------- */
+  function lookFor(id) {
+    if (id === "player") return (currentScene() && currentScene().chapter >= 5) ? "playerUS" : "player";
+    return id.replace(/\d+$/, "");
+  }
+  function addActor(id, x, y, dir) {
+    world.actors[id] = { id: id, look: lookFor(id), x: x, y: y, fx: x, fy: y, t: 0, moving: false, dir: dir || "down", path: [], speed: id === "player" ? 5 : 3.6, steps: 0, done: null, phase: (id.length * 37) % 100 / 100 };
+    return world.actors[id];
+  }
+  function actorAt(x, y, except) {
+    for (var k in world.actors) {
+      var a = world.actors[k]; if (a === except) continue;
+      if ((a.x === x && a.y === y) || (a.moving && a.fx === x && a.fy === y)) return a;
+    }
+    return null;
+  }
+  function walkable(x, y, self) { return SOLID.indexOf(tileAt(x, y)) < 0 && !actorAt(x, y, self); }
+  var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  function dirTo(dx, dy) { return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down"); }
+
+  function stepActor(a, nx, ny) {
+    a.dir = dirTo(nx - a.x, ny - a.y);
+    a.fx = a.x; a.fy = a.y; a.x = nx; a.y = ny; a.t = 0; a.moving = true;
+  }
+  function findPath(a, tx, ty) {
+    if (a.x === tx && a.y === ty) return [];
+    var key = function (x, y) { return x + "," + y; };
+    var prev = {}, q = [[a.x, a.y]]; prev[key(a.x, a.y)] = null;
+    while (q.length) {
+      var c = q.shift();
+      if (c[0] === tx && c[1] === ty) break;
+      for (var d in DIRS) {
+        var nx = c[0] + DIRS[d][0], ny = c[1] + DIRS[d][1], k = key(nx, ny);
+        if (k in prev) continue;
+        if (!(nx === tx && ny === ty) && !walkable(nx, ny, a)) continue;
+        if (nx < 0 || ny < 0 || nx >= world.w || ny >= world.h) continue;
+        prev[k] = c; q.push([nx, ny]);
+      }
+    }
+    if (!(key(tx, ty) in prev)) {
+      // No clear path: walk straight there so the cutscene never gets stuck.
+      var p = [], x = a.x, y = a.y;
+      while (x !== tx) { x += tx > x ? 1 : -1; p.push([x, y]); }
+      while (y !== ty) { y += ty > y ? 1 : -1; p.push([x, y]); }
+      return p;
+    }
+    var path = [], cur = [tx, ty];
+    while (cur && !(cur[0] === a.x && cur[1] === a.y)) { path.unshift(cur); cur = prev[key(cur[0], cur[1])]; }
+    return path;
+  }
+  function walkTo(a, tx, ty) {
+    return new Promise(function (res) {
+      a.path = findPath(a, tx, ty);
+      if (!a.path.length) return res();
+      a.done = res;
+      if (!a.moving) { var n = a.path.shift(); stepActor(a, n[0], n[1]); }
+    });
+  }
+
+  function updateActors(dt) {
+    for (var k in world.actors) {
+      var a = world.actors[k];
+      if (!a.moving) {
+        // Waiting on a blocked path: try again once the way is clear.
+        if (a.path.length && !actorAt(a.path[0][0], a.path[0][1], a)) { var nn = a.path.shift(); stepActor(a, nn[0], nn[1]); }
+        continue;
+      }
+      a.t += dt * a.speed;
+      if (a.t >= 1) {
+        a.t = 0; a.moving = false; a.steps++; a.fx = a.x; a.fy = a.y;
+        if (a.path.length) {
+          var n = a.path[0];
+          if (actorAt(n[0], n[1], a) && a.path.length > 0) { /* wait for the way to clear */ }
+          else { a.path.shift(); stepActor(a, n[0], n[1]); }
+        } else if (a.done) { var d = a.done; a.done = null; d(); }
+        if (a.id === "player" && control) onPlayerStep();
+      }
+    }
+  }
+  function actorPx(a) {
+    var t = a.moving ? a.t : 0;
+    return { x: (a.fx + (a.x - a.fx) * t) * TS, y: (a.fy + (a.y - a.fy) * t) * TS };
+  }
+  function actorFrame(a) {
+    if (!a.moving) return 0;
+    var seq = [1, 0, 2, 0];
+    return seq[(a.steps * 2 + (a.t < 0.5 ? 0 : 1)) % 4];
+  }
+
+  /* ---------- Camera ---------- */
+  function clampCam(x, y) {
+    return { x: Math.max(0, Math.min(world.w * TS - W, x)), y: Math.max(0, Math.min(world.h * TS - H, y)) };
+  }
+  function camTargetFor(px, py) { return clampCam(px + 8 - W / 2, py + 8 - H / 2); }
+  function updateCamera(dt) {
+    var c = world.cam;
+    if (c.pan) {
+      var p = c.pan; p.t += dt / p.dur;
+      var e = p.t >= 1 ? 1 : (p.t < 0.5 ? 2 * p.t * p.t : 1 - Math.pow(-2 * p.t + 2, 2) / 2);
+      c.x = p.fx + (p.tx - p.fx) * e; c.y = p.fy + (p.ty - p.fy) * e;
+      if (p.t >= 1) { c.pan = null; if (p.then) c.mode = "follow", c.target = p.then; else c.mode = "fixed"; p.res(); }
+      return;
+    }
+    if (c.mode === "follow" && world.actors[c.target]) {
+      var ap = actorPx(world.actors[c.target]), tg = camTargetFor(ap.x, ap.y);
+      c.x = tg.x; c.y = tg.y;
+    }
+  }
+  function panTo(tx, ty, follow) {
+    return new Promise(function (res) {
+      var c = world.cam, to = follow ? (function () { var ap = actorPx(world.actors[follow]); return camTargetFor(ap.x, ap.y); })() : camTargetFor(tx * TS, ty * TS);
+      var dist = Math.hypot(to.x - c.x, to.y - c.y);
+      if (dist < 1) { c.x = to.x; c.y = to.y; if (follow) { c.mode = "follow"; c.target = follow; } else c.mode = "fixed"; return res(); }
+      c.pan = { fx: c.x, fy: c.y, tx: to.x, ty: to.y, t: 0, dur: Math.max(0.5, dist / 110), res: res, then: follow };
+    });
+  }
+
+  /* ---------- Effects ---------- */
+  function fade(to, dur) {
+    return new Promise(function (res) {
+      if (Math.abs(world.fade - to) < 0.01) { world.fade = to; return res(); }
+      world.fadeTo = { from: world.fade, to: to, t: 0, dur: dur || 0.6, res: res };
+    });
+  }
+  function wait(s) { return new Promise(function (res) { world.timers.push({ t: s, res: res }); }); }
+  function shake() { SFX.shot(); if (SET.shake) world.shake = 0.35; return wait(0.35); }
+
+  function updateParticles(dt) {
+    var P = world.parts;
+    if (world.weather === "embers") {
+      world.objs.forEach(function (o) {
+        if (o.kind === "fire" && Math.random() < dt * 14) P.push({ k: "ember", x: o.x * TS + 6 + Math.random() * 4, y: o.y * TS + 4, vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 14, life: 1.2 + Math.random() * 1.4, c: Math.random() < 0.5 ? PAL.gold : PAL.red2 });
+      });
+    }
+    if (world.weather === "rain") for (var i = 0; i < 6; i++) P.push({ k: "rain", sx: Math.random() * (W + 40), sy: -10, vx: -40, vy: 260, life: 0.8 });
+    if (world.weather === "snow" && Math.random() < dt * 40) P.push({ k: "snow", sx: Math.random() * W, sy: -4, vx: (Math.random() - 0.5) * 8, vy: 12 + Math.random() * 14, life: 14, ph: Math.random() * 6 });
+    if (SET.fx && world.light !== "day" && world.weather !== "rain" && world.weather !== "snow") {
+      var flies = 0; for (var q = 0; q < P.length; q++) if (P[q].k === "fly") flies++;
+      if (flies < 16 && Math.random() < dt * 6) P.push({ k: "fly", x: world.cam.x + Math.random() * W, y: world.cam.y + 20 + Math.random() * (H - 30), ph: Math.random() * 6, life: 5 + Math.random() * 6, max: 0 });
+    }
+    for (var j = P.length - 1; j >= 0; j--) {
+      var p = P[j]; p.life -= dt;
+      if (p.k === "ember") { p.x += p.vx * dt + Math.sin(world.t * 3 + j) * 0.2; p.y += p.vy * dt; }
+      else if (p.k === "fly") { p.max = Math.max(p.max, p.life); p.x += Math.sin(world.t * 0.9 + p.ph) * 6 * dt; p.y += Math.cos(world.t * 0.7 + p.ph * 2) * 4 * dt; }
+      else { p.sx += (p.vx + (p.k === "snow" ? Math.sin(world.t + p.ph) * 6 : 0)) * dt; p.sy += p.vy * dt; if (p.sy > H) p.life = 0; }
+      if (p.life <= 0) P.splice(j, 1);
+    }
+  }
+
+  /* ================= Rendering ================= */
+  var fireFrame = 0;
+  function render() {
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = PAL.black; ctx.fillRect(0, 0, W, H);
+    if (!world.map) { blit(); return; }
+    var sx = 0, sy = 0;
+    if (world.shake > 0) { sx = Math.round((Math.random() - 0.5) * 4); sy = Math.round((Math.random() - 0.5) * 4); }
+    var cx = Math.round(world.cam.x) + sx, cy = Math.round(world.cam.y) + sy;
+    ctx.drawImage(world.ground, -cx, -cy);
+
+    // Water glints on the rice paddies
+    if (world.t % 1 < 0.5) {
+      ctx.fillStyle = PAL.water3;
+      for (var gy = 0; gy < world.h; gy++) for (var gx = 0; gx < world.w; gx++) {
+        if (world.tiles[gy][gx] !== "~") continue;
+        if (((gx * 7 + gy * 13 + Math.floor(world.t * 2)) % 9) === 0) ctx.fillRect(gx * TS + 4 - cx, gy * TS + 9 - cy, 3, 1);
+      }
+    }
+
+    var draw = [];
+    world.objs.forEach(function (o) { draw.push({ y: o.y * TS + 15, o: o }); });
+    for (var k in world.actors) { var a = world.actors[k], p = actorPx(a); draw.push({ y: p.y + 14, a: a, p: p }); }
+    draw.sort(function (m, n) { return m.y - n.y; });
+    fireFrame = Math.floor(world.t * 8) % 3;
+    draw.forEach(function (d) {
+      if (d.o) {
+        var o = d.o, X = o.x * TS - cx, Y = o.y * TS - cy;
+        if (o.kind === "tree") ctx.drawImage(SPRITES.OBJ.trees[(o.x * 7 + o.y * 3) % 2], X - 10, Y - 25);
+        else if (o.kind === "bamboo") ctx.drawImage(SPRITES.OBJ.bamboo, X - 1, Y + 16 - 38);
+        else if (o.kind === "fire") ctx.drawImage(SPRITES.OBJ.fire[fireFrame], X, Y + 16 - 24);
+      } else {
+        var a2 = d.a, spr = SPRITES.character(a2.look), fr = actorFrame(a2);
+        var ax = Math.round(d.p.x) - cx, ay = Math.round(d.p.y) - cy - 3 - (fr ? 1 : 0);
+        ctx.fillStyle = "rgba(10,6,20,0.38)"; ctx.fillRect(ax + 4, ay + 16, 8, 2); ctx.fillRect(ax + 3, ay + 17 - 1, 10, 1);
+        ctx.drawImage(spr[a2.dir][fr], ax, ay);
+      }
+    });
+
+    // Particles
+    world.parts.forEach(function (p) {
+      if (p.k === "ember") { ctx.globalAlpha = Math.min(1, p.life); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), 1, 1); ctx.globalAlpha = 1; }
+      else if (p.k === "rain") { ctx.fillStyle = "rgba(170,200,230,0.45)"; ctx.fillRect(Math.round(p.sx), Math.round(p.sy), 1, 4); }
+      else if (p.k === "snow") { ctx.fillStyle = PAL.cream; ctx.fillRect(Math.round(p.sx), Math.round(p.sy), 1, 1); }
+    });
+
+    if (SET.fx) haze(cx, cy);
+    lighting(cx, cy);
+    world.parts.forEach(function (p) {
+      if (p.k !== "fly") return;
+      var a = Math.min(1, p.life, (p.max - p.life) * 2) * (0.55 + 0.45 * Math.sin(world.t * 4 + p.ph));
+      if (a <= 0) return;
+      var fx = Math.round(p.x - cx), fy = Math.round(p.y - cy);
+      ctx.globalAlpha = a * 0.35; ctx.fillStyle = "#d9f06a"; ctx.fillRect(fx - 1, fy, 3, 1); ctx.fillRect(fx, fy - 1, 1, 3);
+      ctx.globalAlpha = a; ctx.fillStyle = "#f4ffb8"; ctx.fillRect(fx, fy, 1, 1); ctx.globalAlpha = 1;
+    });
+    lastCam.x = cx; lastCam.y = cy;
+
+    // Objective marker
+    if (world.goal && world.goal.x != null && control) {
+      var mx = world.goal.x * TS - cx + 5, my = world.goal.y * TS - cy - 6 + Math.round(Math.sin(world.t * 5) * 2);
+      ctx.fillStyle = PAL.ink; ctx.fillRect(mx - 1, my - 1, 8, 5); ctx.fillRect(mx + 1, my + 4, 4, 2);
+      ctx.fillStyle = PAL.gold; ctx.fillRect(mx, my, 6, 3); ctx.fillRect(mx + 1, my + 3, 4, 1); ctx.fillRect(mx + 2, my + 4, 2, 1);
+    }
+
+    if (world.fade > 0) { ctx.fillStyle = "rgba(11,9,18," + world.fade + ")"; ctx.fillRect(0, 0, W, H); }
+    blit();
+  }
+  var lastCam = { x: 0, y: 0 };
+  // Slow drifting haze: big soft bands that move a little slower than the ground (parallax).
+  function haze(cx, cy) {
+    var tint = world.light === "night" ? "150,170,235" : world.light === "dusk" ? "205,160,215" : "255,250,235";
+    var amt = world.light === "day" ? 0.05 : 0.08;
+    for (var i = 0; i < 4; i++) {
+      var hx = ((i * 157 + world.t * (4 + i * 1.5) - cx * 0.4) % (W + 160) + W + 160) % (W + 160) - 80;
+      var hy = 30 + i * 34 - cy * 0.15 % 40;
+      var g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 90);
+      g.addColorStop(0, "rgba(" + tint + "," + amt + ")"); g.addColorStop(1, "rgba(" + tint + ",0)");
+      ctx.fillStyle = g; ctx.fillRect(hx - 90, hy - 90, 180, 180);
+    }
+  }
+  function lighting(cx, cy) {
+    var L = world.light; if (L === "day") return;
+    lctx.globalCompositeOperation = "source-over";
+    lctx.clearRect(0, 0, W, H);
+    lctx.fillStyle = L === "night" ? "rgba(6,8,30,0.8)" : "rgba(46,24,78,0.5)";
+    lctx.fillRect(0, 0, W, H);
+    lctx.globalCompositeOperation = "destination-out";
+    var flick = Math.sin(world.t * 9) * 2 + Math.sin(world.t * 23) * 1.5;
+    var lights = world.lights.slice();
+    var pl = world.actors.player;
+    if (pl) { var pp = actorPx(pl); lights.push({ x: pp.x + 8, y: pp.y + 8, r: 26, soft: true }); }
+    world.parts.forEach(function (p) { if (p.k === "fly") lights.push({ x: p.x, y: p.y, r: 9, soft: true }); });
+    lights.forEach(function (l) {
+      var r = l.r + (l.fire ? flick : 0), x = l.x - cx, y = l.y - cy;
+      if (x < -r || y < -r || x > W + r || y > H + r) return;
+      var g = lctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, l.soft ? "rgba(0,0,0,0.55)" : "rgba(0,0,0,1)");
+      g.addColorStop(0.55, l.soft ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.75)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      lctx.fillStyle = g; lctx.beginPath(); lctx.arc(x, y, r, 0, 7); lctx.fill();
+    });
+    ctx.drawImage(lbuf, 0, 0);
+    ctx.globalCompositeOperation = "lighter";
+    world.lights.forEach(function (l) {
+      if (!l.fire) return;
+      var x = l.x - cx, y = l.y - cy, r = 40 + flick;
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, "rgba(255,140,50,0.28)"); g.addColorStop(1, "rgba(255,140,50,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    });
+    ctx.globalCompositeOperation = "source-over";
+  }
+  var dof = mk(1, 1), dctx = dof.getContext("2d");
+  function blit() {
+    var S = blitScale, SW = W * S, SH = H * S;
+    sctx.imageSmoothingEnabled = false;
+    sctx.drawImage(buf, 0, 0, W, H, 0, 0, SW, SH);
+    if (!SET.fx || !world.map) return;
+    // Tilt-shift depth of field: the top and bottom of the screen go soft, like a diorama.
+    if (dof.width !== SW || dof.height !== SH) { dof.width = SW; dof.height = SH; }
+    dctx.globalCompositeOperation = "source-over";
+    dctx.clearRect(0, 0, SW, SH);
+    dctx.filter = "blur(" + (1.6 * S) + "px)";
+    dctx.imageSmoothingEnabled = true;
+    dctx.drawImage(buf, 0, 0, W, H, 0, 0, SW, SH);
+    dctx.filter = "none";
+    dctx.globalCompositeOperation = "destination-in";
+    var m = dctx.createLinearGradient(0, 0, 0, SH);
+    m.addColorStop(0, "rgba(0,0,0,0.95)"); m.addColorStop(0.2, "rgba(0,0,0,0)");
+    m.addColorStop(0.8, "rgba(0,0,0,0)"); m.addColorStop(1, "rgba(0,0,0,0.85)");
+    dctx.fillStyle = m; dctx.fillRect(0, 0, SW, SH);
+    sctx.drawImage(dof, 0, 0);
+    // Bloom: a soft glow around lit things.
+    {
+      sctx.globalCompositeOperation = "lighter";
+      world.lights.forEach(function (l) {
+        var x = (l.x - lastCam.x) * S, y = (l.y - lastCam.y) * S, r = (l.fire ? 34 : 14) * S;
+        if (x < -r || y < -r || x > SW + r || y > SH + r) return;
+        var g = sctx.createRadialGradient(x, y, 0, x, y, r);
+        var a = (l.fire ? 0.22 : 0.16) * (world.light === "day" ? 0.4 : 1) * (1 - world.fade);
+        g.addColorStop(0, "rgba(255,190,110," + a + ")"); g.addColorStop(1, "rgba(255,190,110,0)");
+        sctx.fillStyle = g; sctx.fillRect(x - r, y - r, r * 2, r * 2);
+      });
+      sctx.globalCompositeOperation = "source-over";
+    }
+  }
+
+  /* ================= Layout ================= */
+  var frame = $("frame"), lay = { s: 1, fx: 0, fy: 0, fw: W, fh: H, portrait: false };
+  function touchOn() {
+    if (SET.touch === "on") return true; if (SET.touch === "off") return false;
+    return (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || ("ontouchstart" in window && navigator.maxTouchPoints > 0);
+  }
+  function layout() {
+    var vw = window.innerWidth, vh = window.innerHeight, touch = touchOn(), portrait = vh > vw * 1.1;
+    document.body.classList.toggle("touch", touch);
+    document.body.classList.toggle("portrait", portrait);
+    var ctrlH = touch && portrait ? 180 : 0, below = portrait ? 140 : 0;
+    var aw = vw - 16, ah = vh - 16 - ctrlH - below;
+    var raw = Math.min(aw / W, ah / H);
+    var s = raw >= 2 ? Math.floor(raw) : Math.max(1, Math.floor(raw * 4) / 4);
+    if (raw < 1) s = raw;
+    var fw = W * s, fh = H * s, fx = Math.round((vw - fw) / 2);
+    var fy = portrait ? 8 : Math.round((vh - fh) / 2);
+    frame.style.left = fx + "px"; frame.style.top = fy + "px"; frame.style.width = fw + "px"; frame.style.height = fh + "px";
+    var dpr = window.devicePixelRatio || 1;
+    blitScale = Math.max(1, Math.round(s * dpr));
+    screen.width = W * blitScale; screen.height = H * blitScale;
+    lay = { s: s, fx: fx, fy: fy, fw: fw, fh: fh, portrait: portrait, vw: vw, vh: vh };
+    var root = document.documentElement.style;
+    // Mekong Pixel is drawn on a 10px grid, so text sizes stay at multiples of 10.
+    var fs = (!portrait && s >= 5) ? 30 : 20;
+    root.setProperty("--fs", fs + "px");
+    root.setProperty("--fsL", (fs + 10) + "px");
+    root.setProperty("--s", s);
+    var dlg = $("dlg"), lineH = Math.round(fs * 1.4), dlgH = lineH * 3 + Math.round(fs * 1.5) + 10;
+    if (portrait) {
+      dlg.style.left = "8px"; dlg.style.width = (vw - 16) + "px"; dlg.style.top = (fy + fh + 26) + "px"; dlg.style.bottom = "auto";
+    } else {
+      var pad = Math.round(4 * s);
+      dlg.style.left = (fx + pad) + "px"; dlg.style.width = (fw - pad * 2) + "px"; dlg.style.top = "auto"; dlg.style.bottom = (vh - fy - fh + pad) + "px";
+    }
+    root.setProperty("--lineh", lineH + "px");
+    var ch = $("choice"), chBottom = portrait ? (vh - (fy + fh) + 8) : (vh - fy - fh + Math.round(4 * s) + dlgH + 6);
+    ch.style.right = (portrait ? 8 : (vw - fx - fw + Math.round(4 * s))) + "px"; ch.style.bottom = chBottom + "px";
+    var gl = $("goal"); gl.style.left = (fx + Math.round(4 * s)) + "px"; gl.style.top = (fy + Math.round(4 * s)) + "px";
+    var cd = $("card");
+    if (portrait) { cd.style.left = "8px"; cd.style.top = (fy + fh + 26 + dlgH + 18) + "px"; }
+    else { cd.style.left = (fx + Math.round(6 * s)) + "px"; cd.style.top = (fy + Math.round(18 * s)) + "px"; }
+    var hud = $("hud"); hud.style.right = (vw - fx - fw + 6) + "px"; hud.style.top = (fy + 6) + "px";
+    render();
+  }
+  window.addEventListener("resize", layout);
+  window.addEventListener("orientationchange", function () { setTimeout(layout, 200); });
+
+  /* ================= Dialogue ================= */
+  var dlg = { active: false, pages: [], page: 0, shown: 0, res: null, who: null, cps: 48, acc: 0, isStatic: false };
+  var dlgEl = $("dlg"), dlgText = $("dlgText"), dlgName = $("dlgName"), dlgFace = $("dlgFace"), dlgNext = $("dlgNext");
+  function paginate(text) {
+    var words = text.split(/\s+/), pages = [], cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var trial = cur ? cur + " " + words[i] : words[i];
+      dlgText.textContent = trial;
+      if (dlgText.scrollHeight > dlgText.clientHeight + 2 && cur) { pages.push(cur); cur = words[i]; }
+      else cur = trial;
+    }
+    if (cur) pages.push(cur);
+    return pages;
+  }
+  function setSpeaker(who) {
+    var c = CAST[who] || { name: "" };
+    var narr = who === "narrator" || !c.name;
+    dlgEl.classList.toggle("narr", narr);
+    dlgName.textContent = narr ? "" : c.name;
+    dlgName.hidden = narr;
+    dlgFace.hidden = narr;
+    if (!narr) {
+      var f = dlgFace.getContext("2d"); f.imageSmoothingEnabled = false;
+      f.clearRect(0, 0, 16, 14);
+      f.drawImage(SPRITES.character(lookFor(who)).face, 0, 0, 16, 14, 0, 0, 16, 14);
+    }
+  }
+  function say(line, n) {
+    return new Promise(function (res) {
+      dlg.active = true; dlg.isStatic = false; dlg.who = line.who; dlg.res = res;
+      setSpeaker(line.who);
+      dlgEl.hidden = false;
+      dlg.pages = paginate(line.text);
+      dlg.page = 0; dlg.shown = 0; dlg.acc = 0;
+      showPage();
+      if (n) playVoice(S.scene, n);
+    });
+  }
+  function showStatic(text) {
+    dlg.active = false; dlg.isStatic = true;
+    setSpeaker("narrator"); dlgEl.hidden = false;
+    dlgText.innerHTML = esc(text); dlgNext.hidden = true;
+  }
+  function closeDialog() { dlgEl.hidden = true; dlg.active = false; dlg.isStatic = false; stopVoice(); }
+  function showPage() {
+    var p = dlg.pages[dlg.page], n = Math.floor(dlg.shown);
+    dlgText.innerHTML = esc(p.slice(0, n)) + '<span class="ghost">' + esc(p.slice(n)) + "</span>";
+    dlgNext.hidden = n < p.length;
+  }
+  function updateDialog(dt) {
+    if (!dlg.active) return;
+    var p = dlg.pages[dlg.page];
+    if (dlg.shown < p.length) {
+      var before = Math.floor(dlg.shown);
+      dlg.shown = Math.min(p.length, dlg.shown + dt * dlg.cps);
+      var now = Math.floor(dlg.shown);
+      if (now !== before) { dlg.acc += now - before; if (dlg.acc >= 2) { dlg.acc = 0; if (/\S/.test(p[now - 1] || "")) blip(dlg.who); } showPage(); }
+      if (hit("a")) { dlg.shown = p.length; showPage(); }
+      return;
+    }
+    if (hit("a")) {
+      if (dlg.page < dlg.pages.length - 1) { dlg.page++; dlg.shown = 0; showPage(); tone(520, 0.03, "square", 0.015); }
+      else { closeDialog(); var r = dlg.res; dlg.res = null; r(); }
+    }
+  }
+  dlgEl.addEventListener("pointerdown", function (e) { e.preventDefault(); press("a"); setTimeout(function () { release("a"); }, 30); });
+
+  /* ================= Menus ================= */
+  var menu = null; // the menu that currently receives input
+  function makeMenu(listEl, items, opts) {
+    opts = opts || {};
+    var m = { el: listEl, items: items, i: 0, onBack: opts.onBack, onMove: opts.onMove };
+    while (m.items[m.i] && m.items[m.i].disabled) m.i++;
+    m.render = function () {
+      listEl.innerHTML = "";
+      m.items.forEach(function (it, idx) {
+        var li = document.createElement("li");
+        var b = document.createElement("button"); b.type = "button";
+        b.className = "mi" + (idx === m.i ? " sel" : "") + (it.disabled ? " off" : "");
+        b.disabled = !!it.disabled;
+        b.innerHTML = '<span class="cur">▶</span><span class="lbl">' + esc(typeof it.label === "function" ? it.label() : it.label) + "</span>" + (it.note ? '<span class="mnote">' + esc(it.note) + "</span>" : "");
+        b.addEventListener("pointerenter", function () { if (!it.disabled && m.i !== idx) { m.i = idx; m.render(); } });
+        b.addEventListener("click", function () { audioInit(); if (!it.disabled) { m.i = idx; m.select(); } });
+        li.appendChild(b); listEl.appendChild(li);
+      });
+    };
+    m.move = function (d) {
+      var n = m.i;
+      for (var k = 0; k < m.items.length; k++) { n = (n + d + m.items.length) % m.items.length; if (!m.items[n].disabled) break; }
+      if (n !== m.i) { m.i = n; SFX.move(); m.render(); }
+    };
+    m.select = function () { var it = m.items[m.i]; if (!it || it.disabled) return; SFX.select(); it.fn(); if (menu === m) m.render(); };
+    m.input = function () {
+      if (hit("up")) m.move(-1);
+      if (hit("down")) m.move(1);
+      for (var q = 1; q <= 3; q++) if (hit("n" + q) && m.items[q - 1] && !m.items[q - 1].disabled) { m.i = q - 1; m.select(); return; }
+      if (hit("a")) m.select();
+      else if (hit("b") && m.onBack) { SFX.back(); m.onBack(); }
+    };
+    m.render();
+    return m;
+  }
+
+  /* ================= Overlays ================= */
+  var mode = "title"; // title | game | pause | hist | end
+  var overlayStack = [];
+  function show(id) { $(id).hidden = false; }
+  function hide(id) { $(id).hidden = true; }
+
+  function openPause() {
+    mode = "pause"; show("pause");
+    menu = makeMenu($("pauseList"), [
+      { label: "Resume", fn: closePause },
+      { label: "What really happened", fn: function () { closePause(); openHist(); } },
+      { label: "Settings", fn: function () { openSettings(function () { openPause(); }); } },
+      { label: "Quit to title", fn: function () { closePause(); toTitle(); } }
+    ], { onBack: closePause });
+  }
+  function closePause() { hide("pause"); hide("settings"); mode = "game"; menu = gameMenu; }
+
+  function openSettings(back) {
+    hide("pause"); show("settings");
+    var prevMode = mode; mode = "pause";
+    var close = function () { hide("settings"); layout(); back(); };
+    menu = makeMenu($("settingsList"), [
+      { label: function () { return "Choice timer: " + (SET.timer ? "On" : "Off"); }, fn: function () { SET.timer = !SET.timer; saveSettings(); } },
+      { label: function () { return "Sound: " + (SET.sound ? "On" : "Off"); }, fn: function () { SET.sound = !SET.sound; saveSettings(); } },
+      { label: function () { return "Screen shake: " + (SET.shake ? "On" : "Off"); }, fn: function () { SET.shake = !SET.shake; saveSettings(); } },
+      { label: function () { return "Visual effects: " + (SET.fx ? "On" : "Off"); }, fn: function () { SET.fx = !SET.fx; saveSettings(); document.body.classList.toggle("nofx", !SET.fx); } },
+      { label: function () { return "Touch buttons: " + ({ auto: "Auto", on: "On", off: "Off" })[SET.touch]; }, fn: function () { SET.touch = ({ auto: "on", on: "off", off: "auto" })[SET.touch]; saveSettings(); layout(); } },
+      { label: "Back", fn: close }
+    ], { onBack: close });
+  }
+
+  var histReturn = "game";
+  function openHist() {
+    var sc = currentScene() || SCENES[START];
+    $("histTitle").textContent = sc.note.title;
+    $("histBody").innerHTML = sc.note.text.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+    histReturn = mode === "end" ? "end" : "game";
+    mode = "hist"; show("hist");
+    menu = makeMenu($("histList"), [{ label: "Back to the story", fn: closeHist }], { onBack: closeHist });
+  }
+  function closeHist() { hide("hist"); mode = histReturn; menu = histReturn === "end" ? endMenu : gameMenu; }
+  $("histBtn").addEventListener("click", function () { audioInit(); if (mode === "game") openHist(); });
+  $("menuBtn").addEventListener("click", function () { audioInit(); if (mode === "game") openPause(); });
+
+  /* ---------- Title ---------- */
+  var titleMenu = null;
+  function foundCount() { var f = load("found", {}); return ENDINGS.filter(function (k) { return f[k]; }).length; }
+  function toTitle() {
+    runId++; control = false; closeDialog(); hideChoices(); setGoal(null); hide("card"); hide("end"); hide("hist"); hide("pause"); hide("settings");
+    document.body.classList.remove("ingame");
+    mode = "title"; show("title");
+    S = fresh();
+    loadMap(START_MAP());
+    var sc = SCENES[START];
+    placeCast(sc.cast); world.light = sc.time || world.map.light; world.weather = sc.weather || world.map.weather || "none";
+    world.cam.mode = "fixed"; world.cam.pan = null; world.cam.x = 0; world.cam.y = 40; world.fade = 0;
+    titlePanDir = 1;
+    titleState = "press"; menu = null;
+    $("titleMenuBox").hidden = true; $("pressStart").hidden = false;
+    hide("advisory"); hide("creditsScr");
+  }
+  var titleState = "press";
+  function openTitleMenu() {
+    titleState = "menu";
+    show("title"); $("pressStart").hidden = true; $("titleMenuBox").hidden = false;
+    var saved = load("save", null);
+    titleMenu = makeMenu($("titleList"), [
+      { label: "New game", fn: openAdvisory },
+      { label: "Continue", fn: continueGame, disabled: !(saved && SCENES[saved.scene]) },
+      { label: "Settings", fn: function () { hide("title"); openSettings(function () { mode = "title"; openTitleMenu(); }); } },
+      { label: "Credits", fn: openCredits }
+    ], { onBack: function () { titleState = "press"; menu = null; $("titleMenuBox").hidden = true; $("pressStart").hidden = false; } });
+    menu = titleMenu;
+  }
+  function openAdvisory() {
+    hide("title"); show("advisory");
+    var touch = document.body.classList.contains("touch");
+    var keys = touch
+      ? [["D-pad", "Walk"], ["A", "Talk, look, next line"], ["B", "Menu"], ["i", "The real history"]]
+      : [["Arrows / WASD", "Walk"], ["Z / Enter", "Talk, look, next line"], ["X / Esc", "Menu"], ["H", "The real history"]];
+    $("keys").innerHTML = keys.map(function (k) { return "<dt>" + esc(k[0]) + "</dt><dd>" + esc(k[1]) + "</dd>"; }).join("");
+    var back = function () { hide("advisory"); openTitleMenu(); };
+    menu = makeMenu($("advList"), [
+      { label: "Start", fn: function () { hide("advisory"); newGame(); } },
+      { label: "Back", fn: back }
+    ], { onBack: back });
+  }
+  function openCredits() {
+    hide("title"); show("creditsScr");
+    var n = foundCount();
+    $("titleFound").textContent = n ? "Endings found: " + n + " of " + ENDINGS.length : "";
+    var back = function () { hide("creditsScr"); openTitleMenu(); };
+    menu = makeMenu($("creditsList"), [{ label: "Back", fn: back }], { onBack: back });
+  }
+  $("title").addEventListener("click", function () { audioInit(); if (mode === "title" && titleState === "press") { SFX.select(); openTitleMenu(); } });
+  var titlePanDir = 1;
+  function START_MAP() { return SCENES[START].map; }
+
+  /* ---------- End screens ---------- */
+  var endMenu = null;
+  function showEnd(sc) {
+    mode = "end"; control = false; closeDialog(); hideChoices(); setGoal(null); hide("card");
+    var found = load("found", {}); found[S.scene] = true; store("found", found);
+    store("save", null);
+    $("endKicker").textContent = "Ending";
+    $("endTitle").textContent = sc.ending;
+    $("endMeta").textContent = "Endings found: " + foundCount() + " of " + ENDINGS.length;
+    $("endTrail").innerHTML = S.trail.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") || "<li>No choices</li>";
+    $("endExtra").hidden = false;
+    show("end");
+    endMenu = makeMenu($("endList"), [
+      { label: "Play again", fn: newGame },
+      { label: "What really happened", fn: openHist },
+      { label: "Title screen", fn: toTitle }
+    ]);
+    menu = endMenu;
+  }
+  function showTBC(sc) {
+    mode = "end"; control = false; closeDialog(); hideChoices(); setGoal(null); hide("card");
+    $("endKicker").textContent = "To be continued";
+    $("endTitle").textContent = sc.where;
+    $("endMeta").textContent = "Chapter " + sc.chapter + ": " + CHAPTERS[sc.chapter] + ", " + sc.when + ". We haven't built this part yet. To reach an ending in this version, pick “Stay and wait” in the village.";
+    $("endTrail").innerHTML = S.trail.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+    $("endExtra").hidden = true;
+    show("end");
+    endMenu = makeMenu($("endList"), [
+      { label: "Play again", fn: newGame },
+      { label: "Title screen", fn: toTitle }
+    ]);
+    menu = endMenu;
+  }
+  function buildStatic() {
+    $("credits").innerHTML = CREDITS.map(function (c) { return "<dt>" + esc(c.role) + "</dt><dd>" + esc(c.name) + "</dd>"; }).join("");
+    var names = CREDITS.map(function (c) { return c.name; });
+    $("byline").textContent = "Made by " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+    $("discuss").innerHTML = DISCUSSION.map(function (d) { return "<li><b>" + esc(d.topic) + ".</b> " + esc(d.q) + "</li>"; }).join("");
+    $("sources").innerHTML = SOURCES.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
+  }
+
+  /* ================= Story runner ================= */
+  var ENDINGS = Object.keys(SCENES).filter(function (k) { return SCENES[k].ending; });
+  function fresh() { return { scene: null, flags: {}, trail: [] }; }
+  var S = fresh();
+  var runId = 0, control = false, gameMenu = null, lastCard = "";
+  function currentScene() { return S.scene ? SCENES[S.scene] : null; }
+  function cond(c) { if (!c) return true; var neg = c[0] === "!", f = neg ? c.slice(1) : c; return neg ? !S.flags[f] : !!S.flags[f]; }
+
+  function newGame() { audioInit(); S = fresh(); lastCard = ""; startGame(START); }
+  function continueGame() { var sv = load("save", null); if (!sv) return; S = { scene: sv.scene, flags: sv.flags || {}, trail: sv.trail || [] }; lastCard = ""; startGame(sv.scene); }
+  function startGame(id) {
+    hide("title"); hide("end"); mode = "game"; menu = null; gameMenu = null;
+    document.body.classList.add("ingame");
+    world.fade = 1; world.id = null;
+    runId++;
+    runScene(id, runId);
+  }
+
+  function placeCast(cast) {
+    world.actors = {};
+    if (!cast) return;
+    Object.keys(cast).forEach(function (k) { var c = cast[k]; addActor(k, c[0], c[1], c[2]); });
+  }
+
+  async function runScene(id, run) {
+    var sc = SCENES[id];
+    if (!sc) { console.warn("Unknown scene", id); return; }
+    S.scene = id;
+    (sc.set || []).forEach(function (f) { S.flags[f] = true; });
+    if (!sc.ending) store("save", { scene: id, flags: S.flags, trail: S.trail });
+    control = false; setGoal(null);
+
+    if (!MAPS[sc.map]) { await fade(1, 0.5); if (run !== runId) return; showTBC(sc); return; }
+
+    if (world.id !== sc.map || sc.cast) {
+      if (world.fade < 1) { await fade(1, 0.5); if (run !== runId) return; }
+      if (world.id !== sc.map) loadMap(sc.map);
+      placeCast(sc.cast || {});
+      if (!world.actors.player) addActor("player", Math.floor(world.w / 2), Math.floor(world.h / 2), "down");
+      world.cam.pan = null; world.cam.mode = "follow"; world.cam.target = "player"; updateCamera(0);
+    }
+    for (var k in world.actors) world.actors[k].look = lookFor(k);
+    world.light = sc.time || world.map.light || "day";
+    world.weather = sc.weather || world.map.weather || "none";
+
+    var cardKey = sc.chapter + "|" + sc.map + "|" + sc.when;
+    if (cardKey !== lastCard && !sc.ending) { lastCard = cardKey; showCard(sc); }
+
+    var steps = sc.steps || ["fade in", "say all"];
+    var ctxRun = { sc: sc, cursor: 0 };
+    for (var i = 0; i < steps.length; i++) {
+      await exec(steps[i], ctxRun);
+      if (run !== runId) return;
+    }
+    if (world.fade > 0.5 && !sc.ending) { await fade(0, 0.5); if (run !== runId) return; }
+
+    if (sc.ending) {
+      if (world.fade < 1) await fade(1, 0.8);
+      if (run !== runId) return;
+      showEnd(sc); return;
+    }
+    if (sc.next) return runScene(sc.next, run);
+    var choice = await choose(sc);
+    if (run !== runId) return;
+    (choice.set || []).forEach(function (f) { S.flags[f] = true; });
+    S.trail.push(choice.label);
+    return runScene(choice.to, run);
+  }
+
+  function normalLines(sc) {
+    return sc.lines.map(function (l, i) { return { l: l, n: i + 1 }; }).filter(function (o) { return !o.l.talk; });
+  }
+  async function sayRange(c, from, to) {
+    var sc = c.sc;
+    for (var n = from; n <= to; n++) {
+      var l = sc.lines[n - 1];
+      if (!l || l.talk || !cond(l.if)) continue;
+      await say(l, n);
+    }
+    c.cursor = Math.max(c.cursor, to);
+  }
+
+  var NAME_FIX = { "grandmother": "grandma", "uncle tou": "tou", "you": "player", "the player": "player", "mai": "mother" };
+  function who(name) { name = name.trim().toLowerCase(); return NAME_FIX[name] || name.replace(/\s+/g, ""); }
+
+  function exec(step, c) {
+    var s = String(step).trim(), m;
+    if (/^fade in$/i.test(s)) return fade(0, 0.8);
+    if (/^fade out$/i.test(s)) return fade(1, 0.8);
+    if ((m = /^wait ([\d.]+)/i.exec(s))) return wait(parseFloat(m[1]));
+    if (/^say all$/i.test(s)) return sayRange(c, c.cursor + 1, c.sc.lines.length);
+    if ((m = /^say (\d+)(?:\s*-\s*(\d+))?$/i.exec(s))) return sayRange(c, +m[1], +(m[2] || m[1]));
+    if ((m = /^camera (?:pans|moves|goes) to (\d+)\s*,\s*(\d+)$/i.exec(s))) return panTo(+m[1], +m[2]);
+    if ((m = /^camera follows ([\w ]+)$/i.exec(s))) return panTo(0, 0, who(m[1]));
+    if ((m = /^free walk until (?:the )?player reaches (\d+)\s*,\s*(\d+)\s*(?::\s*(.*))?$/i.exec(s))) return freeWalk({ x: +m[1], y: +m[2], text: m[3] || "" });
+    if ((m = /^free walk until (?:the )?player talks to ([\w ]+?)\s*(?::\s*(.*))?$/i.exec(s))) return freeWalk({ talk: who(m[1]), text: m[2] || "" });
+    if (/^shake$/i.test(s)) return shake();
+    if ((m = /^weather (\w+)$/i.exec(s))) { world.weather = m[1].toLowerCase(); return Promise.resolve(); }
+    if ((m = /^light (\w+)$/i.exec(s))) { world.light = m[1].toLowerCase(); return Promise.resolve(); }
+    if ((m = /^([\w ]+?) (?:walks|walk|runs|run) to (\d+)\s*,\s*(\d+)$/i.exec(s))) {
+      var a = world.actors[who(m[1])]; if (!a) return warn(s);
+      return walkTo(a, +m[2], +m[3]);
+    }
+    if ((m = /^([\w ]+?) (?:walks|walk|runs|run) (up|down|left|right) (\d+)$/i.exec(s))) {
+      var b = world.actors[who(m[1])]; if (!b) return warn(s);
+      var d = DIRS[m[2].toLowerCase()];
+      return walkTo(b, b.x + d[0] * +m[3], b.y + d[1] * +m[3]);
+    }
+    if ((m = /^([\w ]+?) appears at (\d+)\s*,\s*(\d+)(?: facing (\w+))?$/i.exec(s))) {
+      addActor(who(m[1]), +m[2], +m[3], (m[4] || "down").toLowerCase()); return Promise.resolve();
+    }
+    if ((m = /^([\w ]+?) (?:faces|face|turns to|looks at) ([\w ]+)$/i.exec(s))) {
+      var e = world.actors[who(m[1])]; if (!e) return warn(s);
+      var t = m[2].toLowerCase();
+      if (DIRS[t]) e.dir = t;
+      else { var o = world.actors[who(t)]; if (o) e.dir = dirTo(o.x - e.x, o.y - e.y); }
+      return wait(0.15);
+    }
+    if ((m = /^([\w ]+?) (?:leaves|disappears|exits)$/i.exec(s))) { delete world.actors[who(m[1])]; return Promise.resolve(); }
+    return warn(s);
+  }
+  function warn(s) { console.warn("Story step not understood:", s); return Promise.resolve(); }
+
+  /* ---------- Title cards ---------- */
+  var cardTimer = null;
+  function showCard(sc) {
+    $("cardChap").textContent = "Chapter " + sc.chapter + " · " + CHAPTERS[sc.chapter];
+    $("cardWhere").textContent = sc.where;
+    $("cardWhen").textContent = sc.when;
+    $("cardTopic").innerHTML = sc.topic ? '<span class="chip t-' + sc.topic.split(" ")[0] + '">' + esc(sc.topic) + "</span>" : "";
+    var c = $("card"); c.hidden = false; c.classList.remove("out"); void c.offsetWidth; c.classList.add("in");
+    clearTimeout(cardTimer);
+    cardTimer = setTimeout(function () { c.classList.add("out"); setTimeout(function () { c.hidden = true; }, 500); }, 3800);
+  }
+
+  /* ---------- Free walk ---------- */
+  var freeRes = null;
+  function setGoal(g) {
+    world.goal = g;
+    var el = $("goal");
+    if (g && g.text) { $("goalText").textContent = g.text; el.hidden = false; } else el.hidden = true;
+  }
+  function freeWalk(g) {
+    return new Promise(function (res) {
+      setGoal(g); freeRes = res; control = true;
+      var p = world.actors.player;
+      world.cam.pan = null; world.cam.mode = "follow"; world.cam.target = "player";
+      if (p && g.x != null && p.x === g.x && p.y === g.y) finishFree();
+    });
+  }
+  function finishFree() { control = false; setGoal(null); var r = freeRes; freeRes = null; if (r) r(); }
+  function onPlayerStep() {
+    var g = world.goal, p = world.actors.player;
+    if (g && g.x != null && p.x === g.x && p.y === g.y && !p.moving && !p.path.length) finishFree();
+  }
+  var turnT = 0, talking = false;
+  function updatePlayer(dt) {
+    var p = world.actors.player; if (!p || !control || talking) return;
+    turnT -= dt;
+    if (hit("a")) { interact(p); return; }
+    if (p.moving) return;
+    var d = (lastDir && held[lastDir]) ? lastDir : (held.up ? "up" : held.down ? "down" : held.left ? "left" : held.right ? "right" : null);
+    if (!d) { p._chain = false; return; }
+    // From a standstill, a quick tap turns in place; holding the key walks.
+    if (p.dir !== d && !p._chain) { p.dir = d; turnT = 0.1; p._chain = true; return; }
+    if (turnT > 0) return;
+    p.dir = d; p._chain = true;
+    var nx = p.x + DIRS[d][0], ny = p.y + DIRS[d][1];
+    if (walkable(nx, ny, p)) { stepActor(p, nx, ny); }
+    else if (!p._bumped) { SFX.bump(); p._bumped = 0.3; }
+  }
+  var SPOT_TILES = { "~": "rice", v: "garden", F: "fire", b: "bamboo", d: "home", T: "tree", x: "rock", "^": "forest", r: "home", w: "home", n: "home" };
+  async function interact(p) {
+    var tx = p.x + DIRS[p.dir][0], ty = p.y + DIRS[p.dir][1];
+    var sc = currentScene(), target = null, a = actorAt(tx, ty, p);
+    if (a) { a.dir = dirTo(p.x - a.x, p.y - a.y); target = a.id.replace(/\d+$/, ""); }
+    else {
+      var spots = world.map.spots || {};
+      for (var name in spots) spots[name].forEach(function (sp) { if (sp[0] === tx && sp[1] === ty) target = name; });
+      if (!target) target = SPOT_TILES[tileAt(tx, ty)] || null;
+    }
+    if (!target) return;
+    var lines = sc.lines.map(function (l, i) { return { l: l, n: i + 1 }; }).filter(function (o) { return o.l.talk === target && cond(o.l.if); });
+    if (!lines.length) return;
+    talking = true;
+    var run = runId;
+    for (var i = 0; i < lines.length; i++) { await say(lines[i].l, lines[i].n); if (run !== runId) return; }
+    talking = false;
+    if (world.goal && world.goal.talk === target) finishFree();
+  }
+
+  /* ---------- Choices ---------- */
+  var choiceState = null;
+  function choose(sc) {
+    return new Promise(function (res) {
+      var items = sc.choices.map(function (c) {
+        var locked = c.needs && !S.flags[c.needs];
+        return { label: c.label, disabled: locked, note: locked ? c.locked : "", fn: function () { pick(c); } };
+      });
+      function pick(c) { if (!choiceState) return; choiceState = null; hideChoices(); closeDialog(); res(c); }
+      showStatic("What do you do?");
+      show("choice");
+      var def = sc.choices.findIndex(function (c) { return c.default && !(c.needs && !S.flags[c.needs]); });
+      if (def < 0) def = sc.choices.findIndex(function (c) { return !(c.needs && !S.flags[c.needs]); });
+      choiceState = { t: 0, dur: 15, def: def, pick: pick, sc: sc };
+      $("choiceTimer").hidden = !SET.timer;
+      gameMenu = makeMenu($("choiceList"), items);
+      menu = gameMenu;
+    });
+  }
+  function hideChoices() { hide("choice"); choiceState = null; if (menu === gameMenu) menu = null; gameMenu = null; }
+  function updateChoice(dt) {
+    if (!choiceState) return;
+    $("choiceTimer").hidden = !SET.timer;
+    if (!SET.timer) return;
+    choiceState.t += dt;
+    var left = Math.max(0, 1 - choiceState.t / choiceState.dur);
+    $("choiceBar").style.transform = "scaleX(" + left + ")";
+    if (left <= 0) { var c = choiceState.sc.choices[choiceState.def]; SFX.select(); choiceState.pick(c); }
+  }
+
+  /* ================= Main loop ================= */
+  var last = performance.now();
+  var reported = false;
+  function reportOnce(err) { if (!reported) { reported = true; console.error("Render error:", err && err.stack || err, JSON.stringify(Object.keys(world.actors).map(function (k) { var a = world.actors[k]; return [k, a.look, a.dir, actorFrame(a)]; }))); } }
+  function frameLoop(now) {
+    try { tick(now); } catch (err) { reportOnce(err); }
+    requestAnimationFrame(frameLoop);
+  }
+  function tick(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // Global keys
+    if (mode === "game") {
+      if (hit("b") || hit("menu")) openPause();
+      else if (hit("hist")) openHist();
+    } else if (mode === "hist" && hit("hist")) closeHist();
+    else if (mode === "title" && titleState === "press" && hit("a")) { SFX.select(); openTitleMenu(); }
+
+    if (menu) menu.input();
+
+    var running = mode === "game" || mode === "title" || mode === "end";
+    if (running) {
+      world.t += dt;
+      if (mode === "game") {
+        updateDialog(dt);
+        updateChoice(dt);
+        updatePlayer(dt);
+        var p = world.actors.player; if (p && p._bumped) { p._bumped -= dt; if (p._bumped <= 0) p._bumped = 0; }
+        updateActors(dt);
+        for (var i = world.timers.length - 1; i >= 0; i--) { var tm = world.timers[i]; tm.t -= dt; if (tm.t <= 0) { world.timers.splice(i, 1); tm.res(); } }
+        if (world.fadeTo) {
+          var f = world.fadeTo; f.t += dt / f.dur; world.fade = f.from + (f.to - f.from) * Math.min(1, f.t);
+          if (f.t >= 1) { world.fadeTo = null; world.fade = f.to; f.res(); }
+        }
+        if (world.shake > 0) world.shake -= dt;
+        updateCamera(dt);
+      }
+      if (mode === "title" && world.map) {
+        world.cam.x += titlePanDir * dt * 8;
+        var maxX = world.w * TS - W;
+        if (world.cam.x > maxX) { world.cam.x = maxX; titlePanDir = -1; } if (world.cam.x < 0) { world.cam.x = 0; titlePanDir = 1; }
+      }
+      updateParticles(dt);
+    }
+    hits = {};
+    render();
+  }
+
+  /* ================= Boot ================= */
+  buildStatic();
+  document.body.classList.toggle("nofx", !SET.fx);
+  layout();
+  toTitle();
+  requestAnimationFrame(frameLoop);
+  window.__game = { S: function () { return S; }, world: world, mode: function () { return mode; }, SET: SET };
+})();
