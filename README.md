@@ -1,6 +1,4 @@
 # Across the Mekong
-
-A top-down pixel-art story game about a Hmong family who leave Laos in 1975 and start over in St. Paul, Minnesota.
 Made by Caleb (voice actor), Aminah (narrator), Suagao (script) and Princeton (code).
 
 ## Play it
