@@ -128,6 +128,34 @@ var SCENES = {
       { who: "mother", text: "Grandma fell! Somebody help her!" },
       { who: "father", text: "Hurry! The door's still open!" }
     ],
+    time: "day", weather: "none",
+    cast: {
+      player: [15, 13, "up"],
+      father: [16, 13, "up"],
+      mother: [14, 13, "up"],
+      grandma: [15, 14, "up"],
+      tou: [17, 14, "up"],
+      crowd1: [10, 12, "up", "villager"],
+      crowd2: [11, 13, "up", "villagerB"],
+      crowd3: [12, 12, "up", "villagerD"],
+      crowd4: [19, 12, "up", "villagerC"],
+      crowd5: [20, 13, "up", "villager"],
+      crowd6: [21, 12, "up", "villagerB"],
+      crowd7: [13, 14, "up", "villagerD"],
+      crowd8: [18, 13, "up", "villager"]
+    },
+    steps: [
+      "fade in",
+      "camera pans to 15,10",
+      "say 1",
+      "crowd rushes to 15,11",
+      "camera follows player",
+      "mother faces down",
+      "say 2",
+      "father walks to 17,12",
+      "father faces player",
+      "say 3"
+    ],
     note: { title: "The Long Tieng airlift", text: [
       "In May 1975, planes flew people from Long Tieng, the CIA's secret base, to Thailand. Somewhere between 1,000 and 3,000 people got out.",
       "Tens of thousands of people were left behind."
@@ -144,6 +172,14 @@ var SCENES = {
       { who: "narrator", text: "You get close enough to feel the propeller wind. Then the door slams shut." },
       { who: "father", text: "No more planes are coming. They left the rest of us behind." }
     ],
+    steps: [
+      "player walks to 16,12",
+      "player faces up",
+      "say 1",
+      "plane takes off",
+      "father faces player",
+      "say 2"
+    ],
     note: { title: "Who got a seat", text: [
       "Most seats went to officers and their families. Regular families had to escape on foot."
     ] },
@@ -155,6 +191,13 @@ var SCENES = {
     lines: [
       { who: "narrator", text: "You help Grandma up. By the time she's standing, the plane is gone." },
       { who: "father", text: "No more planes are coming. They left the rest of us behind." }
+    ],
+    steps: [
+      "player faces down",
+      "say 1",
+      "plane takes off",
+      "father faces player",
+      "say 2"
     ],
     note: { title: "Staying together", text: [
       "Families with elders and little kids moved slower. Over and over, they had to decide whether to stay together."
@@ -210,6 +253,29 @@ var SCENES = {
       { who: "narrator", text: "Thousands of Hmong families walk toward Thailand. At a bridge called Hin Heup, soldiers block the road and start shooting." },
       { who: "father", text: "We can't use the roads anymore." }
     ],
+    time: "dusk", weather: "none",
+    cast: {
+      player: [3, 3, "right"],
+      father: [4, 3, "right"],
+      mother: [2, 3, "right"],
+      grandma: [1, 3, "right"],
+      tou: [5, 3, "right"],
+      crowd1: [6, 3, "right", "villager"],
+      crowd2: [7, 3, "right", "villagerB"],
+      soldier: [10, 3, "left"],
+      soldier2: [11, 3, "left"]
+    },
+    steps: [
+      "fade in",
+      "camera pans to 7,5",
+      "say 1",
+      "shake",
+      "crowd leaves",
+      "shake",
+      "player faces left",
+      "father faces player",
+      "say 2"
+    ],
     note: { title: "Hin Heup, May 29, 1975", text: [
       "Soldiers fired on a large group of Hmong walking toward Vientiane at the Hin Heup bridge. Reports on how many died are different.",
       "After this, families had to escape in secret, through the jungle at night."
@@ -258,6 +324,21 @@ var SCENES = {
       { who: "narrator", text: "When soldiers get close, the adults give the babies a tiny bit of opium so they stay quiet." },
       { who: "mother", text: "We need food. We can search the forest or try that village." }
     ],
+    time: "night", weather: "rain",
+    cast: {
+      player: [17, 6, "left"],
+      father: [18, 6, "left"],
+      mother: [16, 6, "right"],
+      grandma: [19, 6, "left"],
+      tou: [20, 6, "left"]
+    },
+    steps: [
+      "fade in",
+      "say 1",
+      "say 2-4",
+      "mother faces player",
+      "say 5"
+    ],
     note: { title: "The walk", text: [
       "Escaping through the jungle could take weeks or months. People died from hunger, sickness and gunfire.",
       "Many survivors say babies were given small amounts of opium to keep them quiet near soldiers. It was a desperate choice, and some babies didn't survive it."
@@ -273,6 +354,13 @@ var SCENES = {
     lines: [
       { who: "father", text: "Uncle Tou knows which roots and bamboo shoots are safe. It's slow, but nobody will see us." }
     ],
+    steps: [
+      "tou walks to 12,5",
+      "tou faces left",
+      "father faces left",
+      "say 1",
+      "tou walks to 20,6"
+    ],
     note: { title: "Knowing the land", text: [
       "Hmong families were mountain farmers who knew the forest really well. That knowledge kept a lot of people alive."
     ] },
@@ -286,6 +374,18 @@ var SCENES = {
       { who: "mother", if: "!silver", text: "A farmer's wife snuck us some rice." },
       { who: "father", text: "That boy is running to tell the soldiers." },
       { who: "mother", text: "Grandma can't walk any more today." }
+    ],
+    steps: [
+      "farmer appears at 21,5 facing down",
+      "father walks to 21,6",
+      "father faces up",
+      "say 1-2",
+      "boy appears at 22,5 facing right",
+      "boy runs to 26,5",
+      "boy leaves",
+      "father faces left",
+      "say 3",
+      "say 4"
     ],
     note: { title: "Informers", text: [
       "Villagers could get punished for helping escaping families. Some reported them out of fear or for a reward."
@@ -301,6 +401,25 @@ var SCENES = {
     lines: [
       { who: "mother", text: "Shh. Soldiers are right below us. Don't move." }
     ],
+    time: "night", weather: "rain",
+    cast: {
+      player: [14, 12, "down"],
+      father: [15, 12, "down"],
+      mother: [13, 12, "down"],
+      grandma: [12, 12, "down"],
+      tou: [16, 12, "down"]
+    },
+    steps: [
+      "fade in",
+      "soldier appears at 24,18 facing up",
+      "soldier2 appears at 24,19 facing up",
+      "camera pans to 19,14",
+      "soldier walks to 20,14",
+      "soldier2 walks to 21,15",
+      "soldier faces up",
+      "camera follows player",
+      "say 1"
+    ],
     note: { title: "Soldiers on the trails", text: [
       "Soldiers watched the routes to the Mekong. Families who got caught were sent back, and men were sometimes sent to camps or shot."
     ] },
@@ -315,6 +434,19 @@ var SCENES = {
     lines: [
       { who: "narrator", text: "Hmong fighters called the Chao Fa step out of the trees. They ask your dad to stay and fight for their land." },
       { who: "father", text: "They want us to stay and fight. What do you think?" }
+    ],
+    steps: [
+      "soldier walks to 24,18",
+      "soldier leaves",
+      "soldier2 walks to 24,19",
+      "soldier2 leaves",
+      "fighter appears at 18,10 facing left",
+      "fighter2 appears at 19,10 facing left",
+      "fighter walks to 17,11",
+      "fighter faces left",
+      "say 1",
+      "father faces player",
+      "say 2"
     ],
     note: { title: "The Chao Fa", text: [
       "Some Hmong stayed and kept fighting from the mountains around Phou Bia. Small groups hid in the jungle for decades, and some only came out to surrender in the 2000s."
@@ -333,6 +465,25 @@ var SCENES = {
       { who: "narrator", text: "Across the river you can see the lights of Thailand. Soldiers patrol this side, so you have to cross tonight." },
       { who: "father", text: "We can float across on bamboo, or pay that boatman if we have anything to give him." }
     ],
+    time: "night", weather: "none",
+    cast: {
+      player: [12, 15, "up"],
+      father: [13, 15, "up"],
+      mother: [11, 15, "up"],
+      grandma: [11, 16, "up"],
+      tou: [14, 15, "up"],
+      boatman: [17, 13, "left"]
+    },
+    steps: [
+      "fade in",
+      "searchlight on",
+      "camera pans to 14,6",
+      "wait 1",
+      "camera follows player",
+      "say 1",
+      "father faces player",
+      "say 2"
+    ],
     note: { title: "Crossing the Mekong", text: [
       "The Mekong River was the last thing between Laos and Thailand. People crossed on bamboo floats, inner tubes or rafts, or paid boatmen.",
       "Guards shot at people in the water, and many people drowned."
@@ -349,6 +500,23 @@ var SCENES = {
       { who: "narrator", text: "The boatman takes the silver. Halfway across, a searchlight hits the water and someone starts shooting." },
       { who: "father", text: "We made it. This is Thailand." }
     ],
+    steps: [
+      "father walks to 16,13",
+      "boatman faces left",
+      "fade out",
+      "shake",
+      "say 1",
+      "player appears at 14,5 facing up",
+      "father appears at 15,5 facing up",
+      "mother appears at 13,5 facing up",
+      "grandma appears at 14,4 facing up",
+      "tou appears at 16,5 facing up",
+      "boatman leaves",
+      "searchlight off",
+      "camera follows player",
+      "fade in",
+      "say 2"
+    ],
     note: { title: "Paying to cross", text: [
       "Some boatmen were honest. Others took the money and then left people in the river or turned them in."
     ] },
@@ -361,6 +529,24 @@ var SCENES = {
       { who: "narrator", text: "Uncle Tou ties bamboo together, and you all kick across in the dark while gunshots crack behind you." },
       { who: "narrator", text: "Your family makes it to Thailand. Uncle Tou doesn't." }
     ],
+    steps: [
+      "tou walks to 13,14",
+      "tou faces up",
+      "say 1",
+      "fade out",
+      "shake",
+      "shake",
+      "player appears at 14,5 facing down",
+      "father appears at 15,5 facing down",
+      "mother appears at 13,5 facing down",
+      "grandma appears at 14,4 facing down",
+      "tou leaves",
+      "boatman leaves",
+      "searchlight off",
+      "camera follows player",
+      "fade in",
+      "say 2"
+    ],
     note: { title: "Lost in the river", text: [
       "No one knows how many people died crossing the Mekong. Almost every family that crossed lost someone, and many never found out what happened to them."
     ] },
@@ -372,6 +558,17 @@ var SCENES = {
     lines: [
       { who: "narrator", if: "lostTou", text: "You wait on the riverbank until morning, calling Uncle Tou's name." },
       { who: "narrator", text: "Thai police don't send you back. A truck takes you to a huge refugee camp called Ban Vinai." }
+    ],
+    time: "night",
+    steps: [
+      "fade out",
+      "light dawn",
+      "fade in",
+      "say 1",
+      "police appears at 22,3 facing left",
+      "police walks to 16,3",
+      "police faces player",
+      "say 2"
     ],
     note: { title: "Arriving in Thailand", text: [
       "Thailand called the refugees illegal immigrants, but it let the UN help run refugee camps. Sometimes refugees were pushed back across the border."
@@ -640,6 +837,13 @@ var SCENES = {
       { who: "narrator", text: "Soldiers catch your family and send your dad to a re-education camp." },
       { who: "narrator", text: "Two years later, you and your mom try to escape again." }
     ],
+    steps: [
+      "shake",
+      "wait 0.5",
+      "fade out",
+      "say 1",
+      "say 2"
+    ],
     note: { title: "Trying again", text: [
       "Lots of families got caught the first time. Some tried two or three times before they made it to Thailand. Others never got another chance."
     ] }
@@ -650,6 +854,11 @@ var SCENES = {
     lines: [
       { who: "father", text: "We'll stay with the Chao Fa and fight for our home." },
       { who: "narrator", text: "Decades later you're still hiding, and most of the world doesn't know you're there." }
+    ],
+    steps: [
+      "say 1",
+      "fade out",
+      "say 2"
     ],
     note: { title: "The jungle groups", text: [
       "Small groups of Hmong fighters and their families hid in Laos for decades, short on food and medicine and attacked by the army. Reporters and human rights groups wrote about them into the 2000s."

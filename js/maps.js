@@ -6,12 +6,15 @@
     r  thatch roof      w  wooden wall      d  door        n  lit window
     x  rock             f  fence
     T  tree             b  bamboo           F  cooking fire
+    a  runway           l  runway center    P  under the plane
+    t  tin roof         R  river            B  bridge
+    #  sand             e  reeds
 
   Coordinates in story.js are "column,row", counted from 0 at the top-left.
   "spots" name places the player can look at by pressing A next to them.
 */
 var TILE_INFO = {
-  solid: "^rwdnxfTbFv~",
+  solid: "^rwdnxfTbFv~tRP",
   objects: { T: "tree", b: "bamboo", F: "fire" }
 };
 
@@ -49,5 +52,86 @@ var MAPS = {
       home:   [[6, 5], [4, 5]],
       bamboo: [[13, 2], [19, 17], [25, 4], [27, 9]]
     }
+  },
+  airfield: {
+    name: "Long Tieng airfield",
+    light: "day",
+    weather: "none",
+    props: [{ kind: "plane", x: 12, y: 8 }],
+    tiles: [
+      "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "^^^T^^^^^^^^^^^^^^^^^^^^^^T^^^^^",
+      "^^..x.......tttt........x....^^^",
+      "^...........tttt.............^^^",
+      "^...........wwdw...............^",
+      "^.......................T....^^^",
+      "^...............................",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "aaaaaaaaaaaaPPPPPPaaaaaaaaaaaaaa",
+      "llllllllllllPPPPPPllllllllllllll",
+      "aaaaaaaaaaaaPPPPPPaaaaaaaaaaaaaa",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "^...............................",
+      "^..x.....,,,.........x......T..^",
+      "^.......,,,,,..................^",
+      "^^...T..........=..............^",
+      "^^^^^^^^^^^^^^^^=^^^^^^^^^^^^^^^",
+      "^^^^^^^^^^^^^^^^=^^^^^^^^^^^^^^^"
+    ]
+  },
+  jungle: {
+    name: "Jungle trail",
+    light: "night",
+    weather: "rain",
+    tiles: [
+      "^^^^^^^^R^^^^^^^^^^^^^^^^^^^^^",
+      "^^^^^^,,R,,^^^^^^^^^^^^^^^^^^^",
+      "^^^,,,,,R,,,,^^^^^^^rrr^^^^^^^",
+      "========B=======,,,,rrr,,,^^^^",
+      "^^,,,,,,R,,,,,,=,,,,wdw,,,^^^^",
+      "^^^,,,,,R,,b,,,=,,,,,=,,,,,^^^",
+      "^^^^^,,,R,,,,,,=======,,T,,^^^",
+      "^^^^^^,,R,,^^^,,,,=,,,,,,,,^^^",
+      "^^^^^^^,R,^^^^^,,,=,,,,,,^^^^^",
+      "^^^^^^^^R^^^^^^,,,=,,,^^^^^^^^",
+      "^^^^^^^^R^^^^,,,,,=,,,,^^^^^^^",
+      "^^^^^^^^R^^^,,,T,,=,,,,,,^^^^^",
+      "^^^^^^^^R^^,,,,,,,=,,,,,,,,^^^",
+      "^^^^^^^^R^^,,b,,,,===,,,,,,,^^",
+      "^^^^^^^^R^^^,,,,,,,,=,,,,,x,^^",
+      "^^^^^^^^R^^^^,,,,,,,=====,,,^^",
+      "^^^^^^^^R^^^^^,,,,,,,,,,=,,,^^",
+      "^^^^^^^^R^^^^^^^^^^^^^^^=^^^^^",
+      "^^^^^^^^R^^^^^^^^^^^^^^^=^^^^^",
+      "^^^^^^^^R^^^^^^^^^^^^^^^=^^^^^"
+    ]
+  },
+  river: {
+    name: "Mekong riverbank",
+    light: "night",
+    weather: "none",
+    props: [{ kind: "boat", x: 15, y: 12 }],
+    lamps: [[2, 3], [9, 3], [17, 3], [24, 3], [28, 3]],
+    tiles: [
+      "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+      "^^^rrr^^^^^^^^T^^^rrr^^^^^^^^^",
+      "^^^wnw..........,,wnw.....^^^^",
+      "..........,,,,,...............",
+      "##############################",
+      "##############################",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "##############################",
+      "eeee##########eeeeeeeeee######",
+      ",,,,ee,,,,,,,,,,,,,,ee,,,,,,,,",
+      "^^,,,,,,,,,,b,,,,,,,,,,,,,,^^^",
+      "^^^^^^,,,,,,,,,,,,^^^^^,,,^^^^",
+      "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+    ]
   }
 };

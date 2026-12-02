@@ -42,5 +42,6 @@ If a scene's map isn't made yet, the game shows "To be continued". If a cutscene
 Anything pushed to `main` goes live at the link above in a minute or two. You can check it in the Actions tab.
 
 ## What's done
-- Chapter 1 (the village) is playable, with one ending.
-- Still to build: the airfield, jungle, river, camp and America maps.
+- Chapters 1-3 are playable: the village, the airfield, the jungle and the Mekong crossing.
+- Endings you can reach so far: Left Behind, Caught, The Mountains.
+- Still to build: the camp (Ban Vinai) and the America maps.

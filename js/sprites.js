@@ -133,6 +133,13 @@ var SPRITES = (function () {
     dakota:    { style: "braids", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: PAL.teal, topS: "#1f6662", accent: PAL.gold, bottom: PAL.indigo1, feet: PAL.earth1, skirt: true },
     cousin:    { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.denim, topS: "#2a4470", accent: PAL.cream, bottom: PAL.ink2, feet: PAL.grey0 },
     organizer: { style: "bun", hair: PAL.grey2, hairHi: PAL.grey3, skin: PAL.skin4, top: PAL.red0, topS: "#4e1016", accent: PAL.gold, bottom: PAL.grey0, feet: PAL.ink },
+    villager:  { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: "#2a2433", topS: PAL.ink, accent: PAL.green3, bottom: PAL.ink2, feet: PAL.earth1 },
+    villagerB: { style: "bun", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.indigo1, topS: PAL.indigo0, accent: PAL.red2, bottom: PAL.ink2, feet: PAL.earth1, skirt: true },
+    villagerC: { style: "wrap", hair: PAL.grey2, hairHi: PAL.grey3, skin: PAL.skin2, top: PAL.ink2, topS: PAL.ink, accent: PAL.pink, bottom: PAL.indigo0, feet: PAL.earth1, skirt: true, wrap: PAL.indigo0, wrapHi: PAL.red1 },
+    villagerD: { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.cream2, topS: PAL.tan, accent: PAL.indigo2, bottom: PAL.indigo1, feet: PAL.earth1 },
+    boy:       { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.cream2, topS: PAL.tan, accent: PAL.red2, bottom: PAL.ink2, feet: PAL.skin3 },
+    farmer:    { style: "hat", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: PAL.indigo0, topS: PAL.ink, accent: PAL.indigo2, bottom: PAL.earth1, feet: PAL.skin2, hat: PAL.earth4, hatS: PAL.earth3 },
+    police:    { style: "cap", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.tan, topS: PAL.earth2, accent: PAL.red1, bottom: PAL.earth1, feet: PAL.ink, wrap: PAL.tan, wrapHi: PAL.earth1 },
     marcus:    { style: "curly", hair: "#16121c", hairHi: "#2e2838", skin: PAL.skin1, top: PAL.red1, topS: PAL.red0, accent: PAL.cream, bottom: PAL.denim, feet: PAL.cream }
   };
 
@@ -344,6 +351,49 @@ var SPRITES = (function () {
       [2, 12].forEach(function (x) { px(c, x + 2, 13, RAMPS.grass[1], 2, 1); px(c, x, 4, w[1], 3, 10); px(c, x, 4, w[4], 1, 9); px(c, x + 1, 4, w[3], 1, 9); px(c, x, 4, w[5], 2, 1); });
     }
   };
+  // runway, roofs, river, sand
+  TILE_DRAW.a = function (c, r, ox, oy) {
+    patch(c, ox, oy, RAMPS.stone, 1, 2, 30, 0.1);
+    for (var i = 0; i < 3; i++) px(c, (r() * 14) | 0, (r() * 15) | 0, RAMPS.stone[0], 2 + ((r() * 3) | 0), 1);
+    if (r() < 0.3) px(c, 4 + ((r() * 6) | 0), 5 + ((r() * 6) | 0), "#1b1a24", 3, 2);
+  };
+  TILE_DRAW.P = TILE_DRAW.a;
+  TILE_DRAW.l = function (c, r, ox, oy) {
+    TILE_DRAW.a(c, r, ox, oy);
+    if ((ox / 16) % 2 === 0) { px(c, 2, 7, RAMPS.stone[4], 12, 2); px(c, 2, 9, RAMPS.stone[2], 12, 1); }
+  };
+  TILE_DRAW.t = function (c, r) {
+    px(c, 0, 0, RAMPS.stone[3], 16, 16);
+    for (var x = 0; x < 16; x += 3) { px(c, x, 0, RAMPS.stone[4], 1, 16); px(c, x + 2, 0, RAMPS.stone[2], 1, 16); }
+    for (var i = 0; i < 3; i++) px(c, (r() * 14) | 0, (r() * 14) | 0, RAMPS.dirt[2], 2, 2);
+  };
+  TILE_DRAW.R = function (c, r, ox, oy) {
+    var w = ["#0d1a2a", "#14283a", "#1d3a4c", "#2c5262", "#4f7c86", "#9cc2c4"];
+    for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+      var v = vnoise(ox + x * 0.5, oy + y * 3, 22);
+      px(c, x, y, dither(ox + x, oy + y, v) ? w[3] : w[2]);
+    }
+    for (var k = 0; k < 4; k++) px(c, (r() * 10) | 0, (r() * 16) | 0, w[4], 4 + ((r() * 4) | 0), 1);
+  };
+  TILE_DRAW["#"] = function (c, r, ox, oy) {
+    patch(c, ox, oy, RAMPS.dirt, 4, 5, 26, -0.05);
+    for (var i = 0; i < 4; i++) { var x = (r() * 15) | 0, y = (r() * 15) | 0; px(c, x, y, RAMPS.dirt[3]); px(c, x + 1, y + 1, RAMPS.dirt[2]); }
+  };
+  TILE_DRAW.e = function (c, r, ox, oy) {
+    TILE_DRAW["#"](c, r, ox, oy);
+    for (var i = 0; i < 7; i++) {
+      var x = 1 + ((r() * 14) | 0), h = 6 + ((r() * 8) | 0);
+      px(c, x, 16 - h, RAMPS.grass[3], 1, h); px(c, x, 16 - h, RAMPS.grass[5], 1, 1);
+      if (r() < 0.4) px(c, x - 1, 16 - h + 2, RAMPS.straw[4], 1, 2);
+    }
+  };
+  TILE_DRAW.B = function (c, r) {
+    var w = RAMPS.wood;
+    px(c, 0, 0, w[2], 16, 16);
+    for (var x = 0; x < 16; x += 4) { px(c, x, 0, w[4], 3, 16); px(c, x, 0, w[5], 1, 16); px(c, x + 3, 0, w[1], 1, 16); }
+    px(c, 0, 0, w[1], 16, 2); px(c, 0, 14, w[1], 16, 2);
+  };
+
   ["T", "b", "F"].forEach(function (k) { TILE_DRAW[k] = function (c, r, ox, oy) { grass(c, r, ox, oy); }; });
 
   function tile(key, x, y) {
@@ -407,7 +457,34 @@ var SPRITES = (function () {
     if (flick === 2) px(g, 9, 9, "#e2553e", 1, 2); else px(g, 5, 10, "#e2553e", 1, 2);
     return c;
   }
-  var OBJ = { trees: [tree(0), tree(1)], bamboo: bamboo(), fire: [firepit(0), firepit(1), firepit(2)] };
+  // big transport plane seen from above, nose to the right
+  function plane() {
+    var c = document.createElement("canvas"); c.width = 112; c.height = 72;
+    var g = c.getContext("2d"), S = RAMPS.stone, o = "#15101e";
+    g.fillStyle = "rgba(10,14,24,0.35)"; g.fillRect(10, 40, 98, 16); g.fillRect(56, 12, 18, 58);
+    // wings
+    px(g, 52, 2, o, 18, 64); px(g, 53, 3, S[3], 16, 62); px(g, 53, 3, S[4], 16, 2); px(g, 66, 3, S[2], 3, 62);
+    [12, 22, 44, 54].forEach(function (y) { px(g, 48, y, o, 8, 8); px(g, 49, y + 1, S[1], 6, 6); px(g, 46, y + 2, S[0], 2, 4); px(g, 44, y - 1, S[4], 1, 10); });
+    // tail
+    px(g, 6, 20, o, 12, 28); px(g, 7, 21, S[3], 10, 26); px(g, 7, 21, S[4], 10, 1);
+    // body
+    px(g, 4, 28, o, 100, 14); px(g, 5, 29, S[3], 98, 12); px(g, 5, 29, S[4], 98, 3); px(g, 5, 38, S[2], 98, 3);
+    px(g, 100, 30, o, 8, 10); px(g, 101, 31, S[3], 6, 8);
+    px(g, 96, 30, "#2b4a6e", 6, 3); px(g, 97, 30, "#7fb2d4", 2, 1);
+    for (var x = 22; x < 92; x += 8) px(g, x, 32, "#1d2a3e", 2, 2);
+    px(g, 30, 39, "#1b1a24", 10, 2);
+    return c;
+  }
+  function boat() {
+    var c = document.createElement("canvas"); c.width = 52; c.height = 16;
+    var g = c.getContext("2d"), w = RAMPS.wood, o = "#15101e";
+    g.fillStyle = "rgba(5,10,20,0.4)"; g.fillRect(6, 11, 42, 3);
+    px(g, 4, 4, o, 44, 8); px(g, 2, 6, o, 2, 4); px(g, 48, 6, o, 2, 4);
+    px(g, 5, 5, w[3], 42, 6); px(g, 5, 5, w[4], 42, 1); px(g, 5, 10, w[1], 42, 1);
+    px(g, 8, 6, w[1], 36, 4); [14, 26, 38].forEach(function (x) { px(g, x, 5, w[3], 2, 6); });
+    return c;
+  }
+  var OBJ = { trees: [tree(0), tree(1)], bamboo: bamboo(), fire: [firepit(0), firepit(1), firepit(2)], plane: plane(), boat: boat() };
 
   return { character: character, tile: tile, OBJ: OBJ, RAMPS: RAMPS, LOOKS: LOOKS };
 })();

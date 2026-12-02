@@ -86,7 +86,7 @@
     parts: [], fade: 1, fadeTo: null, shake: 0, t: 0, timers: [], goal: null
   };
   var SOLID = TILE_INFO.solid;
-  var GRASSY = ".,TbFxf";
+  var GRASSY = ".,TbFxfe";
 
   function tileAt(x, y) { if (x < 0 || y < 0 || x >= world.w || y >= world.h) return "^"; return world.tiles[y][x]; }
 
@@ -94,6 +94,9 @@
     var m = MAPS[id];
     world.id = id; world.map = m; world.tiles = m.tiles; world.h = m.tiles.length; world.w = m.tiles[0].length;
     world.objs = []; world.lights = []; world.parts = []; world.actors = {};
+    world.planeGone = false; world.searchlight = false;
+    world.props = (m.props || []).map(function (p) { return { kind: p.kind, x: p.x, y: p.y, dx: 0 }; });
+    (m.lamps || []).forEach(function (l) { world.lights.push({ x: l[0] * TS + 8, y: l[1] * TS + 4, r: 22, lamp: true }); });
     world.ground = buildGround(m);
     for (var y = 0; y < world.h; y++) for (var x = 0; x < world.w; x++) {
       var ch = m.tiles[y][x], o = TILE_INFO.objects[ch];
@@ -115,7 +118,16 @@
     for (var y2 = 0; y2 < T.length; y2++) for (var x2 = 0; x2 < T[0].length; x2++) {
       var ch = T[y2][x2], X = x2 * TS, Y = y2 * TS;
       // paths: grass hangs over the edges
-      if (ch === "=") {
+      if (ch === "R") {
+        if (at(x2, y2 - 1) !== "R" && at(x2, y2 - 1) !== "B") { px(X, Y, DI[2], 16, 1); px(X, Y + 1, "#9cc2c4", 16, 1); px(X, Y + 2, "#4f7c86", 16, 1); }
+        if (at(x2, y2 + 1) !== "R" && at(x2, y2 + 1) !== "B") { px(X, Y + 14, "#9cc2c4", 16, 1); px(X, Y + 15, DI[3], 16, 1); }
+        if (at(x2 - 1, y2) !== "R" && at(x2 - 1, y2) !== "B") { px(X, Y, "#4f7c86", 1, 16); }
+        if (at(x2 + 1, y2) !== "R" && at(x2 + 1, y2) !== "B") { px(X + 15, Y, "#4f7c86", 1, 16); }
+      }
+      if (ch === "B") {
+        px(X, Y, WO[0], 16, 1); px(X, Y + 1, WO[4], 16, 1); px(X, Y + 15, WO[0], 16, 1); px(X, Y + 14, WO[2], 16, 1);
+      }
+      if (ch === "=" || ch === "#") {
         [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (d) {
           if (GRASSY.indexOf(at(x2 + d[0], y2 + d[1])) < 0) return;
           for (var i = 0; i < 16; i++) {
@@ -193,8 +205,8 @@
     if (id === "player") return (currentScene() && currentScene().chapter >= 5) ? "playerUS" : "player";
     return id.replace(/\d+$/, "");
   }
-  function addActor(id, x, y, dir) {
-    world.actors[id] = { id: id, look: lookFor(id), x: x, y: y, fx: x, fy: y, t: 0, moving: false, dir: dir || "down", path: [], speed: id === "player" ? 5 : 3.6, steps: 0, done: null };
+  function addActor(id, x, y, dir, look) {
+    world.actors[id] = { id: id, look: look || lookFor(id), lookFixed: !!look, x: x, y: y, fx: x, fy: y, t: 0, moving: false, dir: dir || "down", path: [], speed: id === "player" ? 5 : 3.6, steps: 0, done: null };
     return world.actors[id];
   }
   function actorAt(x, y, except) {
@@ -204,7 +216,11 @@
     }
     return null;
   }
-  function walkable(x, y, self) { return SOLID.indexOf(tileAt(x, y)) < 0 && !actorAt(x, y, self); }
+  function walkable(x, y, self) {
+    var t = tileAt(x, y);
+    if (t === "P" && world.planeGone) t = "a";
+    return SOLID.indexOf(t) < 0 && !actorAt(x, y, self);
+  }
   var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   function dirTo(dx, dy) { return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down"); }
 
@@ -251,8 +267,14 @@
     for (var k in world.actors) {
       var a = world.actors[k];
       if (!a.moving) {
-        // blocked: try again once the way is clear
-        if (a.path.length && !actorAt(a.path[0][0], a.path[0][1], a)) { var nn = a.path.shift(); stepActor(a, nn[0], nn[1]); }
+        if (!a.path.length) continue;
+        var nx = a.path[0];
+        if (!actorAt(nx[0], nx[1], a)) { a.blocked = 0; a.path.shift(); stepActor(a, nx[0], nx[1]); continue; }
+        // blocked: look for a way around, and squeeze past if that takes too long
+        a.blocked = (a.blocked || 0) + dt;
+        var goal = a.path[a.path.length - 1];
+        if (a.blocked > 0.5 && !a.rerouted) { a.rerouted = true; a.path = findPath(a, goal[0], goal[1]); }
+        if (a.blocked > 2) { a.blocked = 0; a.rerouted = false; var sq = a.path.shift(); stepActor(a, sq[0], sq[1]); }
         continue;
       }
       a.t += dt * a.speed;
@@ -260,7 +282,7 @@
         a.t = 0; a.moving = false; a.steps++; a.fx = a.x; a.fy = a.y;
         if (a.path.length) {
           var n = a.path[0];
-          if (!actorAt(n[0], n[1], a)) { a.path.shift(); stepActor(a, n[0], n[1]); }
+          if (!actorAt(n[0], n[1], a)) { a.rerouted = false; a.path.shift(); stepActor(a, n[0], n[1]); }
         } else if (a.done) { var d = a.done; a.done = null; d(); }
         if (a.id === "player" && control) onPlayerStep();
       }
@@ -312,6 +334,30 @@
     });
   }
   function wait(s) { return new Promise(function (res) { world.timers.push({ t: s, res: res }); }); }
+  // everyone in the crowd heads for the same spot without waiting on each other
+  function crowdTo(tx, ty) {
+    var ids = Object.keys(world.actors).filter(function (k) { return /^crowd/.test(k); });
+    ids.forEach(function (k, i) {
+      var a = world.actors[k], ox = (i % 5) - 2, oy = Math.floor(i / 5);
+      var x = tx + ox, y = ty + oy;
+      a.speed = 4.2;
+      a.path = findPath(a, x, y); a.done = null;
+    });
+    return wait(1.4);
+  }
+  function takeOff() {
+    var p = world.props.filter(function (q) { return q.kind === "plane"; })[0];
+    if (!p) return Promise.resolve();
+    tone(70, 2.6, "sawtooth", 0.035, 2.2);
+    return new Promise(function (res) {
+      p.v = 0;
+      p.anim = function (dt) {
+        p.v += dt * 70; p.dx += p.v * dt;
+        if (SET.shake && p.dx < 60) world.shake = Math.max(world.shake, 0.05);
+        if (p.dx > world.w * TS) { world.props.splice(world.props.indexOf(p), 1); world.planeGone = true; res(); }
+      };
+    });
+  }
   function shake() { SFX.shot(); if (SET.shake) world.shake = 0.35; return wait(0.35); }
 
   function updateParticles(dt) {
@@ -351,18 +397,24 @@
     if (world.t % 1 < 0.5) {
       ctx.fillStyle = PAL.water3;
       for (var gy = 0; gy < world.h; gy++) for (var gx = 0; gx < world.w; gx++) {
-        if (world.tiles[gy][gx] !== "~") continue;
+        var wt = world.tiles[gy][gx];
+        if (wt !== "~" && wt !== "R") continue;
         if (((gx * 7 + gy * 13 + Math.floor(world.t * 2)) % 9) === 0) ctx.fillRect(gx * TS + 4 - cx, gy * TS + 9 - cy, 3, 1);
       }
     }
 
     var draw = [];
     world.objs.forEach(function (o) { draw.push({ y: o.y * TS + 15, o: o }); });
+    world.props.forEach(function (p) { draw.push({ y: (p.y + (p.kind === "plane" ? 3 : 1)) * TS, prop: p }); });
     for (var k in world.actors) { var a = world.actors[k], p = actorPx(a); draw.push({ y: p.y + 14, a: a, p: p }); }
     draw.sort(function (m, n) { return m.y - n.y; });
     fireFrame = Math.floor(world.t * 8) % 3;
     draw.forEach(function (d) {
-      if (d.o) {
+      if (d.prop) {
+        var pr = d.prop;
+        if (pr.kind === "plane") ctx.drawImage(SPRITES.OBJ.plane, Math.round(pr.x * TS - 6 + pr.dx) - cx, pr.y * TS - 11 - cy);
+        else if (pr.kind === "boat") ctx.drawImage(SPRITES.OBJ.boat, pr.x * TS - 2 - cx, pr.y * TS + 2 - cy + Math.round(Math.sin(world.t * 2)));
+      } else if (d.o) {
         var o = d.o, X = o.x * TS - cx, Y = o.y * TS - cy;
         if (o.kind === "tree") ctx.drawImage(SPRITES.OBJ.trees[(o.x * 7 + o.y * 3) % 2], X - 10, Y - 25);
         else if (o.kind === "bamboo") ctx.drawImage(SPRITES.OBJ.bamboo, X - 1, Y + 16 - 38);
@@ -382,6 +434,12 @@
       else if (p.k === "snow") { ctx.fillStyle = PAL.cream; ctx.fillRect(Math.round(p.sx), Math.round(p.sy), 1, 1); }
     });
 
+    world.lights.forEach(function (l) {
+      if (!l.lamp) return;
+      var lx = l.x - cx, ly = l.y - cy;
+      ctx.fillStyle = PAL.ink; ctx.fillRect(lx, ly + 1, 1, 6);
+      ctx.fillStyle = PAL.gold2; ctx.fillRect(lx - 1, ly - 1, 3, 2);
+    });
     if (SET.fx) haze(cx, cy);
     lighting(cx, cy);
     world.parts.forEach(function (p) {
@@ -417,11 +475,16 @@
       ctx.fillStyle = g; ctx.fillRect(hx - 90, hy - 90, 180, 180);
     }
   }
+  // searchlight from the Laos side, sweeping back and forth over the river
+  function searchSpot() {
+    if (!world.searchlight) return null;
+    return { x: world.w * TS / 2 + Math.sin(world.t * 0.7) * world.w * TS * 0.4, y: 9 * TS, fx: world.w * TS * 0.8, fy: (world.h - 1) * TS };
+  }
   function lighting(cx, cy) {
     var L = world.light; if (L === "day") return;
     lctx.globalCompositeOperation = "source-over";
     lctx.clearRect(0, 0, W, H);
-    lctx.fillStyle = L === "night" ? "rgba(6,8,30,0.8)" : "rgba(46,24,78,0.5)";
+    lctx.fillStyle = L === "night" ? "rgba(6,8,30,0.8)" : L === "dawn" ? "rgba(70,50,95,0.38)" : "rgba(46,24,78,0.5)";
     lctx.fillRect(0, 0, W, H);
     lctx.globalCompositeOperation = "destination-out";
     var flick = Math.sin(world.t * 9) * 2 + Math.sin(world.t * 23) * 1.5;
@@ -429,6 +492,8 @@
     var pl = world.actors.player;
     if (pl) { var pp = actorPx(pl); lights.push({ x: pp.x + 8, y: pp.y + 8, r: 26, soft: true }); }
     world.parts.forEach(function (p) { if (p.k === "fly") lights.push({ x: p.x, y: p.y, r: 9, soft: true }); });
+    var beam = searchSpot();
+    if (beam) lights.push({ x: beam.x, y: beam.y, r: 30 });
     lights.forEach(function (l) {
       var r = l.r + (l.fire ? flick : 0), x = l.x - cx, y = l.y - cy;
       if (x < -r || y < -r || x > W + r || y > H + r) return;
@@ -440,6 +505,13 @@
     });
     ctx.drawImage(lbuf, 0, 0);
     ctx.globalCompositeOperation = "lighter";
+    if (beam) {
+      ctx.fillStyle = "rgba(230,240,255,0.07)";
+      ctx.beginPath(); ctx.moveTo(beam.fx - cx, beam.fy - cy); ctx.lineTo(beam.x - 26 - cx, beam.y - cy); ctx.lineTo(beam.x + 26 - cx, beam.y - cy); ctx.closePath(); ctx.fill();
+      var sg = ctx.createRadialGradient(beam.x - cx, beam.y - cy, 0, beam.x - cx, beam.y - cy, 30);
+      sg.addColorStop(0, "rgba(235,245,255,0.35)"); sg.addColorStop(1, "rgba(235,245,255,0)");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(beam.x - cx, beam.y - cy, 30, 0, 7); ctx.fill();
+    }
     world.lights.forEach(function (l) {
       if (!l.fire) return;
       var x = l.x - cx, y = l.y - cy, r = 40 + flick;
@@ -793,7 +865,7 @@
   function placeCast(cast) {
     world.actors = {};
     if (!cast) return;
-    Object.keys(cast).forEach(function (k) { var c = cast[k]; addActor(k, c[0], c[1], c[2]); });
+    Object.keys(cast).forEach(function (k) { var c = cast[k]; addActor(k, c[0], c[1], c[2], c[3]); });
   }
 
   async function runScene(id, run) {
@@ -813,7 +885,7 @@
       if (!world.actors.player) addActor("player", Math.floor(world.w / 2), Math.floor(world.h / 2), "down");
       world.cam.pan = null; world.cam.mode = "follow"; world.cam.target = "player"; updateCamera(0);
     }
-    for (var k in world.actors) world.actors[k].look = lookFor(k);
+    for (var k in world.actors) if (!world.actors[k].lookFixed) world.actors[k].look = lookFor(k);
     world.light = sc.time || world.map.light || "day";
     world.weather = sc.weather || world.map.weather || "none";
 
@@ -866,6 +938,10 @@
     if ((m = /^free walk until (?:the )?player reaches (\d+)\s*,\s*(\d+)\s*(?::\s*(.*))?$/i.exec(s))) return freeWalk({ x: +m[1], y: +m[2], text: m[3] || "" });
     if ((m = /^free walk until (?:the )?player talks to ([\w ]+?)\s*(?::\s*(.*))?$/i.exec(s))) return freeWalk({ talk: who(m[1]), text: m[2] || "" });
     if (/^shake$/i.test(s)) return shake();
+    if (/^plane takes off$/i.test(s)) return takeOff();
+    if ((m = /^searchlight (on|off)$/i.exec(s))) { world.searchlight = m[1].toLowerCase() === "on"; return Promise.resolve(); }
+    if ((m = /^crowd (?:rushes|runs|walks|moves) to (\d+)\s*,\s*(\d+)$/i.exec(s))) return crowdTo(+m[1], +m[2]);
+    if (/^crowd leaves$/i.test(s)) { Object.keys(world.actors).forEach(function (k) { if (/^crowd/.test(k)) delete world.actors[k]; }); return Promise.resolve(); }
     if ((m = /^weather (\w+)$/i.exec(s))) { world.weather = m[1].toLowerCase(); return Promise.resolve(); }
     if ((m = /^light (\w+)$/i.exec(s))) { world.light = m[1].toLowerCase(); return Promise.resolve(); }
     if ((m = /^([\w ]+?) (?:walks|walk|runs|run) to (\d+)\s*,\s*(\d+)$/i.exec(s))) {
@@ -999,7 +1075,7 @@
     requestAnimationFrame(frameLoop);
   }
   function tick(now) {
-    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     // menu and history keys
     if (mode === "game") {
       if (hit("b") || hit("menu")) openPause();
@@ -1018,6 +1094,7 @@
         updatePlayer(dt);
         var p = world.actors.player; if (p && p._bumped) { p._bumped -= dt; if (p._bumped <= 0) p._bumped = 0; }
         updateActors(dt);
+        world.props.slice().forEach(function (p) { if (p.anim) p.anim(dt); });
         for (var i = world.timers.length - 1; i >= 0; i--) { var tm = world.timers[i]; tm.t -= dt; if (tm.t <= 0) { world.timers.splice(i, 1); tm.res(); } }
         if (world.fadeTo) {
           var f = world.fadeTo; f.t += dt / f.dur; world.fade = f.from + (f.to - f.from) * Math.min(1, f.t);
