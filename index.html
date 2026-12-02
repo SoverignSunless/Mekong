@@ -3,9 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <script src="js/font.js"></script>
 <style>
-/* Layout: a letterboxed 240x160 game screen scaled up in whole pixels. Pixel-bordered boxes
-   (dialogue, choices, menus) sit over it in landscape and below it in portrait.
-   Deliberately single-theme (dark): it imitates a handheld game screen. */
+/* 240x160 game screen scaled up in whole pixels. Dialogue sits on top of it on
+   laptops and under it on phones held upright. Dark theme only. */
 :root {
   color-scheme: dark;
   --black: #0b0912; --ink: #15101e; --ink2: #251d33;
@@ -13,9 +12,8 @@
   --red1: #b52a2a; --red2: #e2553e; --pink: #e0609a;
   --green3: #5ea94c; --gold: #f0c24a; --gold2: #f8e08e;
   --cream: #f3ecd9; --cream2: #cfc2a4; --grey2: #9a9cab;
-  --font-pixel: "Mekong Pixel", "Courier New", ui-monospace, monospace;
-  --font-label: "Mekong Pixel", "Courier New", ui-monospace, monospace;
-  /* Mekong Pixel is drawn on a 10px grid: every text size is a multiple of 10px so pixels stay square. */
+  --font: "Mekong Pixel", "Courier New", ui-monospace, monospace;
+  /* the font is drawn on a 10px grid, so keep text sizes at multiples of 10 */
   --fs: 20px; --fsL: 30px; --lineh: 28px; --s: 3;
 }
 * { box-sizing: border-box; }
@@ -23,7 +21,7 @@
 html, body { height: 100%; margin: 0; }
 body {
   background: radial-gradient(ellipse at 50% 40%, #171338 0%, var(--black) 70%);
-  color: var(--cream); font-family: var(--font-pixel); overflow: hidden;
+  color: var(--cream); font-family: var(--font); overflow: hidden;
   font-synthesis: none; -webkit-font-smoothing: none; font-smooth: never; font-size: 20px;
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none;
 }
@@ -53,7 +51,7 @@ body.ingame #hud { display: flex; }
 
 /* Objective */
 #goal { position: fixed; z-index: 15; max-width: 62%; font-size: var(--fs); padding: 6px 12px 6px 10px; display: flex; gap: 6px; align-items: baseline; }
-#goal .ic { color: var(--gold); font-family: var(--font-label); }
+#goal .ic { color: var(--gold); }
 
 /* Chapter card */
 #card { position: fixed; z-index: 14; padding: 10px 16px 12px; pointer-events: none; max-width: 80vw; }
@@ -65,7 +63,7 @@ body.ingame #hud { display: flex; }
 #cardWhere { font-size: var(--fsL); line-height: 1.2; margin-top: 4px; }
 #cardWhen { font-size: var(--fs); color: var(--cream2); margin-top: 2px; }
 .chip { display: inline-block; margin-top: 6px; font-size: var(--fs); border: 2px solid currentColor; padding: 0 6px; }
-.t-Refugees { color: #8fb3ff; } .t-Settler { color: #ffb36b; } .t-Model { color: #f58bd0; } .t-Yellow { color: #ffd84a; }
+.t-Refugee { color: #8fb3ff; } .t-Settlers { color: #ffb36b; } .t-Yellow { color: #ffd84a; }
 
 /* Dialogue */
 #dlg { position: fixed; z-index: 20; font-size: var(--fs); }
@@ -115,6 +113,8 @@ body.ingame #hud { display: flex; }
 .panel .lead { font-size: 20px; line-height: 1.4; }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 4px 0 14px; color: var(--cream2); }
 .keys dt { color: var(--gold); } .keys dd { margin: 0; }
+.ideas { margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; line-height: 1.4; }
+.ideas dt { color: var(--gold2); } .ideas dd { margin: 0; color: var(--cream2); }
 .credits { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; font-size: 20px; margin: 6px 0 14px; }
 .credits dt { color: var(--gold); } .credits dd { margin: 0; }
 .links { display: flex; gap: 20px; flex-wrap: wrap; font-size: 20px; margin-bottom: 6px; }
@@ -194,6 +194,9 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
     <div class="kicker">Before you play</div>
     <p class="lead">This game follows a Hmong family who had to leave Laos after the war ended in 1975. The family is made up, but the things that happen to them happened to real families.</p>
     <p class="lead">It shows war, violence, racism and death.</p>
+    <div class="sub">3 big ideas you'll see</div>
+    <dl class="ideas" id="ideasStart"></dl>
+    <div class="sub">Controls</div>
     <dl class="keys" id="keys"></dl>
     <ul class="menu" id="advList"></ul>
   </div>
@@ -234,6 +237,8 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
     <div class="sub">Your choices</div>
     <ul class="trail" id="endTrail"></ul>
     <div id="endExtra">
+      <div class="sub">The 3 big ideas</div>
+      <dl class="ideas" id="ideasEnd"></dl>
       <div class="sub">Talk about it</div>
       <ol class="discuss" id="discuss"></ol>
       <details><summary>Sources and further reading</summary><ul id="sources"></ul></details>

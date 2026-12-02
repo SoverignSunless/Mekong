@@ -1,82 +1,60 @@
 /*
-  ACROSS THE MEKONG: the script
-  ==============================
-  Suagao (script): every word the audience sees or hears lives in this file.
-  You can rewrite any line without touching the code. Keep each line short
-  (one or two sentences) so it fits on screen like a subtitle.
+  Across the Mekong - the script
 
-  HOW A SCENE WORKS
-    chapter : which chapter number it belongs to (see CHAPTERS)
-    mood    : the background look: fire, dust, night, rain, river, dawn, camp, snow, city, rally
-    when / where : shown on the title card
-    topic   : optional tag shown on screen: "Refugees", "Settler colonialism", "Model minority", "Yellow Power"
-    lines   : what is said, in order. `who` is a key from CAST.
-              `if: "silver"` shows the line only if that flag is set; `if: "!silver"` only if it is NOT set.
-              Flags: silver, rice, lostTou, english, cloth, listened, joined, spoke
-    set     : flags turned on when the scene starts
-    note    : the "What really happened" history panel
-    choices : buttons at the end. `set` turns on flags, `needs` locks a choice
-              unless a flag is set, `default: true` is picked when the timer runs out.
-    next    : use instead of choices to go straight to another scene
-    ending  : the ending's name (marks the scene as an ending)
+  Everything players read or hear is in this file. Change any line here and the
+  game picks it up. Keep lines short (one or two sentences).
 
-  STAGING (the pixel game)
-    map     : which map the scene happens on (see js/maps.js): village, airfield, jungle,
-              river, camp, stpaul, fort, basement, classroom
-    time    : "day", "dusk" or "night" (changes the lighting)
-    weather : "embers", "rain", "snow" or "none"
-    cast    : who is on the map when the scene starts, and where.
-              player: [6, 6, "down"]  means column 6, row 6, facing down.
-              If a scene has no cast, everyone stays where they were.
-    steps   : the cutscene, in order. Write them in plain English like this:
-                "fade in"                         "fade out"
-                "wait 1"                          (seconds)
-                "say 2"   "say 3-5"   "say all"   (line numbers from `lines`, starting at 1)
-                "father walks to 13,12"           "father walks up 3"
-                "father faces left"               "father faces player"
-                "father appears at 12,19 facing up"
-                "father leaves"
-                "camera pans to 12,15"            "camera follows player"
-                "free walk until player reaches 14,10: Go sit by the fire."
-                "free walk until player talks to grandma: Find Grandmother."
-                "shake"                           (a gunshot or impact)
-                "weather rain"   "light night"
-              If a scene has no steps, it fades in and plays all its lines.
-    Optional lines: give a line  talk: "grandma"  and it only plays when the player
-              walks up to Grandmother and presses A during a free walk. Use a place name
-              (fire, garden, rice, home, bamboo) for things the player can look at.
+  Scenes
+    chapter, when, where   shown on the chapter card
+    topic                  "Refugee knowledges", "Settlers of color" or "Yellow Power"
+    lines                  who says what, in order. who = a name from CAST.
+                           if: "silver" = only if that flag is on, "!silver" = only if it's off
+                           talk: "grandma" = only plays if the player talks to her (or looks
+                           at a place: fire, garden, rice, home, bamboo)
+                           flags: silver, rice, lostTou, english, cloth, listened, joined, spoke
+    set                    flags that turn on when the scene starts
+    note                   the "What really happened" panel
+    choices                to = next scene, set = flags, needs = locked without a flag,
+                           default = picked if the timer runs out
+    next                   go straight to another scene instead of choices
+    ending                 makes the scene an ending
+    mood                   only used by classic.html
 
-  AUDIO (Caleb + Aminah)
-    Each line's recording is named  <scene id>-<line number>.mp3  (line numbers start at 1),
-    e.g. village-1.mp3, village-4.mp3. Put the files in the audio/ folder and set
-    AUDIO.enabled to true. Any missing file just falls back to text.
-    script.html prints the full recording list.
+  Staging
+    map                    village, airfield, jungle, river, camp, stpaul, fort, basement, classroom
+    time / weather         "day", "dusk", "night" / "embers", "rain", "snow", "none"
+    cast                   where people start: player: [6, 6, "down"] = column 6, row 6, facing down
+    steps                  the cutscene in plain English:
+                             "fade in", "fade out", "wait 1"
+                             "say 2", "say 3-5", "say all"   (line numbers start at 1)
+                             "father walks to 13,12", "father walks up 3"
+                             "father faces left", "father faces player"
+                             "father appears at 12,19 facing up", "father leaves"
+                             "camera pans to 12,15", "camera follows player"
+                             "free walk until player reaches 14,10: Go sit by the fire."
+                             "free walk until player talks to grandma: Find Grandma."
+                             "shake", "weather rain", "light night"
+                           no steps = fade in and play every line
+
+  Audio
+    Recordings go in audio/ as <scene>-<line number>.mp3 (like village-4.mp3).
+    Set AUDIO.enabled to true once they're in. script.html lists every file.
 */
 
 var AUDIO = { enabled: false, folder: "audio/", ext: ".mp3" };
 
 var CREDITS = [
   { role: "Voice actor", name: "Caleb" },
+  { role: "Voice actor", name: "Treasure" },
   { role: "Narrator", name: "Aminah" },
   { role: "Script", name: "Suagao" },
   { role: "Code", name: "Princeton" }
 ];
 
 var CAST = {
-  narrator:  { name: "",                 actor: "Aminah" },
-  father:    { name: "Father",           actor: "Caleb" },
-  mother:    { name: "Mother",           actor: "Caleb" },
-  grandma:   { name: "Grandmother",      actor: "Caleb" },
-  tou:       { name: "Uncle Tou",        actor: "Caleb" },
-  boatman:   { name: "Boatman",          actor: "Caleb" },
-  fighter:   { name: "Chao Fa fighter",  actor: "Caleb" },
-  official:  { name: "Interviewer",      actor: "Caleb" },
-  teacher:   { name: "Teacher",          actor: "Caleb" },
-  dakota:    { name: "Dakota speaker",   actor: "Caleb" },
-  cousin:    { name: "Cousin Pa",        actor: "Caleb" },
-  organizer: { name: "Organizer",        actor: "Caleb" },
-  marcus:    { name: "Marcus",           actor: "Caleb" },
-  soldier:   { name: "Soldier",          actor: "Caleb" }
+  narrator: { name: "",    actor: "Aminah" },
+  father:   { name: "Dad", actor: "Caleb" },
+  mother:   { name: "Mom", actor: "Treasure" }
 };
 
 var CHAPTERS = {
@@ -94,22 +72,21 @@ var SCENES = {
   /* ================= CHAPTER 1: THE MOUNTAINS ================= */
 
   village: {
-    chapter: 1, map: "village", mood: "fire", when: "May 1975", where: "A Hmong village near Long Tieng, Laos", topic: "Refugees",
+    chapter: 1, map: "village", mood: "fire", when: "May 1975", where: "A Hmong village near Long Tieng, Laos", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "You're ten. Your family lives in the mountains of northern Laos, in a village of wooden houses and rice paddies." },
-      { who: "narrator", text: "There's been a war here your whole life. Your father fought in it for General Vang Pao. The Americans paid for that war, but they never told their own people about it." },
-      { who: "narrator", text: "Now the Americans have left Laos. The Pathet Lao are taking over, and everyone says they're going to punish the families who fought against them." },
-      { who: "father",   text: "They're flying people out of Long Tieng. Maybe they'll take us. Maybe they won't." },
-      { who: "grandma",  text: "Don't wait for me. My legs can't run anymore." },
-      { who: "narrator", text: "Your father looks at you like he really wants your answer." },
-      { who: "grandma",  talk: "grandma", text: "Come sit by me. Your hands are freezing. Did you eat yet?" },
-      { who: "mother",   talk: "mother",  text: "Shh, Mai just fell asleep. If she wakes up, you're the one rocking her." },
-      { who: "tou",      talk: "tou",     text: "I'm packing a few things, just in case. Don't tell Grandmother. She'll worry." },
-      { who: "narrator", talk: "fire",    text: "There's a pot of rice cooking over the fire. It smells like smoke." },
-      { who: "narrator", talk: "garden",  text: "Your mother's garden: mustard greens, squash, and the hot peppers you got in trouble for picking." },
-      { who: "narrator", talk: "rice",    text: "The rice paddies are full of water. You'll be out here helping when it's time to harvest." },
-      { who: "narrator", talk: "home",    text: "Your house. Your father and Uncle Tou built it before you were born." },
-      { who: "narrator", talk: "bamboo",  text: "Bamboo. Uncle Tou cuts it to make baskets." }
+      { who: "narrator", text: "Laos, 1975. You're ten, and your family is Hmong. You live in a village up in the mountains." },
+      { who: "narrator", text: "The U.S. secretly paid Hmong soldiers like your dad to fight in a war here. Now the Americans are gone, and the new communist government wants to punish anyone who helped them." },
+      { who: "father", text: "The Americans are flying people out of Long Tieng. Maybe they'll take us, maybe not." },
+      { who: "mother", text: "Grandma can't run. Whatever we do, we do it together." },
+      { who: "father", text: "What do you think we should do?" },
+      { who: "narrator", talk: "grandma", text: "Grandma pats the spot next to her by the fire." },
+      { who: "mother", talk: "mother", text: "Shh, Mai's asleep. Don't wake her up." },
+      { who: "narrator", talk: "tou", text: "Uncle Tou is quietly packing rice and a blanket, just in case." },
+      { who: "narrator", talk: "fire", text: "There's rice cooking over the fire." },
+      { who: "mother", talk: "garden", text: "That's my garden. Mustard greens and squash. Don't pick my peppers again." },
+      { who: "narrator", talk: "rice", text: "The rice paddies your family has farmed for years." },
+      { who: "narrator", talk: "home", text: "Your house. Your dad built it before you were born." },
+      { who: "narrator", talk: "bamboo", text: "Bamboo. Uncle Tou makes baskets out of it." }
     ],
     time: "dusk", weather: "embers",
     cast: {
@@ -122,24 +99,21 @@ var SCENES = {
       "fade in",
       "say 1",
       "say 2",
-      "free walk until player reaches 14,10: Go sit by the fire with Grandmother.",
+      "free walk until player reaches 14,10: Go sit by the fire with Grandma.",
       "player faces left",
       "camera pans to 13,15",
       "father appears at 12,19 facing up",
       "father walks to 14,12",
-      "say 3",
       "camera follows player",
       "player faces down",
       "father faces up",
+      "say 3",
       "say 4",
-      "grandma faces player",
-      "say 5",
-      "say 6"
+      "say 5"
     ],
     note: { title: "The Secret War", text: [
-      "Laos was a French colony from 1893 until 1953. After that, the United States and North Vietnam fought over it.",
-      "From 1961 to 1975 the CIA secretly armed a guerrilla army in Laos, much of it Hmong, led by General Vang Pao. The American public wasn't told.",
-      "The U.S. dropped over two million tons of bombs on Laos, which makes it the most heavily bombed country per person in history. Tens of thousands of Hmong soldiers and civilians died."
+      "Laos was a French colony until 1953. From 1961 to 1975, the CIA secretly paid and trained a Hmong army in Laos, led by General Vang Pao, to fight communist forces. Most Americans didn't know.",
+      "The U.S. dropped over two million tons of bombs on Laos. Per person, that makes it the most bombed country in history. Tens of thousands of Hmong people died."
     ] },
     choices: [
       { label: "Go to the airfield", to: "airfield", default: true },
@@ -150,29 +124,28 @@ var SCENES = {
   airfield: {
     chapter: 1, map: "airfield", mood: "dust", when: "May 14, 1975", where: "Long Tieng airfield",
     lines: [
-      { who: "narrator", text: "The runway is packed with thousands of people. Every time a plane lands, the whole crowd runs at it." },
-      { who: "narrator", text: "Grandmother trips and falls in the dirt. People just step around her." },
-      { who: "father",   text: "Come on! The door's still open!" }
+      { who: "narrator", text: "Thousands of people crowd the runway. Every time a plane lands, everyone rushes toward it." },
+      { who: "mother", text: "Grandma fell! Somebody help her!" },
+      { who: "father", text: "Hurry! The door's still open!" }
     ],
     note: { title: "The Long Tieng airlift", text: [
-      "In mid-May 1975 a small airlift flew people from the CIA base at Long Tieng to Thailand. Estimates vary, but somewhere between one and three thousand people got out. Vang Pao left by helicopter on May 14.",
-      "Tens of thousands of people were left behind when the flights stopped."
+      "In May 1975, planes flew people from Long Tieng, the CIA's secret base, to Thailand. Somewhere between 1,000 and 3,000 people got out.",
+      "Tens of thousands of people were left behind."
     ] },
     choices: [
       { label: "Run for the plane", to: "airfield_push", default: true },
-      { label: "Help Grandmother", to: "airfield_help" }
+      { label: "Help Grandma", to: "airfield_help" }
     ]
   },
 
   airfield_push: {
     chapter: 1, map: "airfield", mood: "dust", when: "May 14, 1975", where: "Long Tieng airfield",
     lines: [
-      { who: "narrator", text: "You get so close you can feel the wind off the propellers. Then the door shuts." },
-      { who: "narrator", text: "The plane takes off without you. When you turn around, your mother is helping Grandmother up." },
-      { who: "narrator", text: "No more planes come after that. People say the General already left. Nobody's coming back for everyone else." }
+      { who: "narrator", text: "You get close enough to feel the propeller wind. Then the door slams shut." },
+      { who: "father", text: "No more planes are coming. They left the rest of us behind." }
     ],
     note: { title: "Who got a seat", text: [
-      "Seats mostly went to officers, their families and people close to the leaders. Almost all ordinary families had to escape on foot."
+      "Most seats went to officers and their families. Regular families had to escape on foot."
     ] },
     next: "road"
   },
@@ -180,13 +153,11 @@ var SCENES = {
   airfield_help: {
     chapter: 1, map: "airfield", mood: "dust", when: "May 14, 1975", where: "Long Tieng airfield",
     lines: [
-      { who: "narrator", text: "You help Grandmother stand up. By the time she's on her feet, the plane is taking off." },
-      { who: "grandma",  text: "Why did you stop? You should have gone." },
-      { who: "narrator", text: "You don't answer. You just keep holding her arm." },
-      { who: "narrator", text: "No more planes come after that. People say the General already left. Nobody's coming back for everyone else." }
+      { who: "narrator", text: "You help Grandma up. By the time she's standing, the plane is gone." },
+      { who: "father", text: "No more planes are coming. They left the rest of us behind." }
     ],
-    note: { title: "Keeping families together", text: [
-      "Survivors tell many stories like this one. Elders, small children and sick people slowed families down, and families had to decide again and again whether to stay together."
+    note: { title: "Staying together", text: [
+      "Families with elders and little kids moved slower. Over and over, they had to decide whether to stay together."
     ] },
     next: "road"
   },
@@ -194,10 +165,9 @@ var SCENES = {
   wait: {
     chapter: 1, map: "village", mood: "night", when: "Autumn 1975", where: "Your village",
     lines: [
-      { who: "narrator", text: "A few months go by and nothing happens. Then soldiers show up in the village with a list." },
-      { who: "narrator", text: "They say anyone who worked with the Americans has to go to a “seminar.” Just some classes for a few weeks, they say." },
-      { who: "narrator", text: "Your father's name is on the list." },
-      { who: "father",   text: "Men from the next valley went to seminar last month. Not one of them has come back." }
+      { who: "narrator", text: "A few months later, soldiers come to the village with a list. Anyone who helped the Americans has to go to “seminar.”" },
+      { who: "mother", text: "They put your dad's name on the list." },
+      { who: "father", text: "Men from the next village went to seminar. None of them came back." }
     ],
     time: "night", weather: "embers",
     cast: {
@@ -209,43 +179,40 @@ var SCENES = {
     },
     steps: [
       "fade in",
-      "say 1",
       "camera pans to 13,15",
       "soldier appears at 12,19 facing up",
       "soldier walks to 13,13",
       "soldier faces up",
+      "say 1",
       "say 2",
-      "say 3",
       "soldier walks to 12,19",
       "soldier leaves",
       "camera follows player",
       "player faces down",
       "father faces right",
-      "say 4"
+      "say 3"
     ],
-    note: { title: "“Seminar” camps", text: [
-      "After the Lao People's Democratic Republic was declared on December 2, 1975, tens of thousands of former soldiers, officials and teachers were sent to re-education camps.",
-      "They were told it would last a few weeks. Many were held for years, and some never came home."
+    note: { title: "Seminar camps", text: [
+      "After the communists took over in December 1975, tens of thousands of former soldiers, officials and teachers were sent to “re-education” camps.",
+      "They were told it would be a few weeks. Many were held for years, and some never came home."
     ] },
     choices: [
       { label: "Leave tonight", to: "pack", default: true },
-      { label: "Let Father go to seminar", to: "end_seminar" }
+      { label: "Let Dad go to seminar", to: "end_seminar" }
     ]
   },
 
   /* ================= CHAPTER 2: THE ESCAPE ================= */
 
   road: {
-    chapter: 2, map: "jungle", mood: "dust", when: "Late May 1975", where: "The road to Vientiane", topic: "Refugees",
+    chapter: 2, map: "jungle", mood: "dust", when: "Late May 1975", where: "The road to Vientiane", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Your family joins thousands of people walking south, toward the Mekong River and Thailand." },
-      { who: "narrator", text: "At a bridge called Hin Heup, soldiers are blocking the road. People start yelling, and then the soldiers shoot." },
-      { who: "narrator", text: "Everybody runs. Your family spends the night hiding in a ditch." },
-      { who: "father",   text: "We can't use the roads anymore. Not people like us." }
+      { who: "narrator", text: "Thousands of Hmong families walk toward Thailand. At a bridge called Hin Heup, soldiers block the road and start shooting." },
+      { who: "father", text: "We can't use the roads anymore." }
     ],
     note: { title: "Hin Heup, May 29, 1975", text: [
-      "A large group of Hmong walking toward Vientiane was stopped at the Hin Heup bridge, and troops opened fire. Accounts of how many people died are different.",
-      "After this, escaping meant hiding: walking through the jungle at night."
+      "Soldiers fired on a large group of Hmong walking toward Vientiane at the Hin Heup bridge. Reports on how many died are different.",
+      "After this, families had to escape in secret, through the jungle at night."
     ] },
     choices: [
       { label: "Go home and plan an escape", to: "pack", default: true },
@@ -256,8 +223,8 @@ var SCENES = {
   pack: {
     chapter: 2, map: "village", mood: "fire", when: "Night", where: "Your house",
     lines: [
-      { who: "narrator", text: "You'll be walking for weeks, at night, through the mountains. You can only bring what you can carry." },
-      { who: "mother",   text: "We have room for one more thing. You pick." }
+      { who: "father", text: "We'll walk through the mountains at night for weeks. We can only bring what we can carry." },
+      { who: "mother", text: "We have room for one more thing. You pick." }
     ],
     time: "night", weather: "none",
     cast: {
@@ -274,10 +241,10 @@ var SCENES = {
       "say 2"
     ],
     note: { title: "Hmong silver", text: [
-      "Many Hmong families kept their savings as silver bars and silver necklaces. On the escape, silver could pay a guide, buy food, or buy a seat in a boat across the Mekong."
+      "Many Hmong families saved their money as silver bars and necklaces. During the escape, silver could pay for food, a guide or a boat across the Mekong."
     ] },
     choices: [
-      { label: "Grandmother's silver", to: "jungle", set: ["silver"] },
+      { label: "Grandma's silver", to: "jungle", set: ["silver"] },
       { label: "A bag of rice", to: "jungle", set: ["rice"], default: true }
     ]
   },
@@ -285,15 +252,15 @@ var SCENES = {
   jungle: {
     chapter: 2, map: "jungle", mood: "rain", when: "Weeks later", where: "The forests below Phou Bia",
     lines: [
-      { who: "narrator", text: "You sleep during the day and walk at night. It rains almost every day. You keep pulling leeches off your legs." },
-      { who: "narrator", text: "The rice is running low. Everyone gets a handful at night.", if: "rice" },
-      { who: "narrator", text: "There's barely any food. Mai cries because she's hungry, and you're scared someone will hear her.", if: "!rice" },
-      { who: "narrator", text: "When soldiers are close, the adults give the babies a tiny bit of opium so they'll sleep and not cry." },
-      { who: "tou",      text: "We need food. We can look in the forest, or go down to that village." }
+      { who: "narrator", text: "You sleep during the day and walk at night, through rain and leeches." },
+      { who: "mother", if: "rice", text: "The rice is running low. Everyone gets a handful tonight." },
+      { who: "mother", if: "!rice", text: "There's barely any food left, and Mai won't stop crying." },
+      { who: "narrator", text: "When soldiers get close, the adults give the babies a tiny bit of opium so they stay quiet." },
+      { who: "mother", text: "We need food. We can search the forest or try that village." }
     ],
     note: { title: "The walk", text: [
       "Escaping through the jungle could take weeks or months. People died from hunger, sickness and gunfire.",
-      "Many survivors remember babies being given small amounts of opium to keep them silent near soldiers. It was a desperate choice, and some babies did not wake up."
+      "Many survivors say babies were given small amounts of opium to keep them quiet near soldiers. It was a desperate choice, and some babies didn't survive it."
     ] },
     choices: [
       { label: "Search the forest", to: "forage", default: true },
@@ -304,11 +271,10 @@ var SCENES = {
   forage: {
     chapter: 2, map: "jungle", mood: "rain", when: "Weeks later", where: "The forests below Phou Bia",
     lines: [
-      { who: "tou",      text: "Bamboo shoots are good. These roots too. Not that leaf, it'll make you sick." },
-      { who: "narrator", text: "It takes forever, and you're still hungry. But at least nobody sees you." }
+      { who: "father", text: "Uncle Tou knows which roots and bamboo shoots are safe. It's slow, but nobody will see us." }
     ],
     note: { title: "Knowing the land", text: [
-      "Hmong families were mountain farmers who knew the forest well. That knowledge kept many people alive when roads and villages were too dangerous."
+      "Hmong families were mountain farmers who knew the forest really well. That knowledge kept a lot of people alive."
     ] },
     next: "patrol"
   },
@@ -316,13 +282,13 @@ var SCENES = {
   trade: {
     chapter: 2, map: "jungle", mood: "dust", when: "Weeks later", where: "A village in the valley",
     lines: [
-      { who: "narrator", text: "A farmer gives you a bag of rice for one of Grandmother's silver bars. He doesn't look at you while he does it.", if: "silver" },
-      { who: "narrator", text: "A farmer's wife sneaks you some cold rice wrapped in a leaf. Her husband tells you to go.", if: "!silver" },
-      { who: "narrator", text: "On the way out, you see a boy running down the path toward the road, where the soldiers are." },
-      { who: "mother",   text: "Grandmother can't walk any more today. She needs to rest." }
+      { who: "father", if: "silver", text: "The farmer took one of Grandma's silver bars for this rice." },
+      { who: "mother", if: "!silver", text: "A farmer's wife snuck us some rice." },
+      { who: "father", text: "That boy is running to tell the soldiers." },
+      { who: "mother", text: "Grandma can't walk any more today." }
     ],
     note: { title: "Informers", text: [
-      "Villagers who helped escaping families could be punished. Some reported them out of fear or for a reward, and many families were caught this way."
+      "Villagers could get punished for helping escaping families. Some reported them out of fear or for a reward."
     ] },
     choices: [
       { label: "Leave now", to: "patrol", default: true },
@@ -333,11 +299,10 @@ var SCENES = {
   patrol: {
     chapter: 2, map: "jungle", mood: "night", when: "Before dawn", where: "A ridge above the trail",
     lines: [
-      { who: "narrator", text: "You hear boots on the trail right below you, and a radio, and soldiers laughing about something." },
-      { who: "narrator", text: "Mai starts to wake up in your mother's arms. Your heart is beating so hard you're sure they can hear it." }
+      { who: "mother", text: "Shh. Soldiers are right below us. Don't move." }
     ],
-    note: { title: "Soldiers in the hills", text: [
-      "Soldiers patrolled the routes to the Mekong. Families who got caught were sent back, and men were sometimes sent to camps or shot."
+    note: { title: "Soldiers on the trails", text: [
+      "Soldiers watched the routes to the Mekong. Families who got caught were sent back, and men were sometimes sent to camps or shot."
     ] },
     choices: [
       { label: "Lie still", to: "chaofa", default: true },
@@ -348,12 +313,11 @@ var SCENES = {
   chaofa: {
     chapter: 2, map: "jungle", mood: "rain", when: "The next day", where: "High in the mountains",
     lines: [
-      { who: "narrator", text: "After the soldiers leave, some men with old rifles come out of the trees. They're Hmong fighters. They call themselves the Chao Fa." },
-      { who: "fighter",  text: "Stay and fight with us. This is our land. If everybody runs to Thailand, who's going to defend it?" },
-      { who: "narrator", text: "Your father looks over at you." }
+      { who: "narrator", text: "Hmong fighters called the Chao Fa step out of the trees. They ask your dad to stay and fight for their land." },
+      { who: "father", text: "They want us to stay and fight. What do you think?" }
     ],
     note: { title: "The Chao Fa", text: [
-      "Some Hmong refused to leave and kept fighting from the mountains around Phou Bia. Small groups and their families lived hidden in the jungle for decades. Some came out to surrender as recently as the 2000s."
+      "Some Hmong stayed and kept fighting from the mountains around Phou Bia. Small groups hid in the jungle for decades, and some only came out to surrender in the 2000s."
     ] },
     choices: [
       { label: "Keep going to the river", to: "mekong", default: true },
@@ -364,15 +328,14 @@ var SCENES = {
   /* ================= CHAPTER 3: THE RIVER ================= */
 
   mekong: {
-    chapter: 3, map: "river", mood: "river", when: "Night", where: "The banks of the Mekong", topic: "Refugees",
+    chapter: 3, map: "river", mood: "river", when: "Night", where: "The banks of the Mekong", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "You can see lights on the other side of the river. That's Thailand. The river is wide, and the water is moving fast." },
-      { who: "narrator", text: "Soldiers patrol this side. You have to cross tonight." },
-      { who: "tou",      text: "I can tie bamboo together so we can float. Or we pay that boatman, if we have anything he wants." }
+      { who: "narrator", text: "Across the river you can see the lights of Thailand. Soldiers patrol this side, so you have to cross tonight." },
+      { who: "father", text: "We can float across on bamboo, or pay that boatman if we have anything to give him." }
     ],
     note: { title: "Crossing the Mekong", text: [
-      "The Mekong was the last barrier. People crossed on bamboo floats, inner tubes and rafts, or by swimming. Those with money paid boatmen.",
-      "Guards on the Lao side shot at people in the water, and many people drowned."
+      "The Mekong River was the last thing between Laos and Thailand. People crossed on bamboo floats, inner tubes or rafts, or paid boatmen.",
+      "Guards shot at people in the water, and many people drowned."
     ] },
     choices: [
       { label: "Pay the boatman", to: "boat", needs: "silver", locked: "You have nothing to pay him with" },
@@ -383,13 +346,11 @@ var SCENES = {
   boat: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "On the Mekong",
     lines: [
-      { who: "boatman",  text: "Twelve people? Fine, get in. Keep your heads down." },
-      { who: "narrator", text: "Halfway across, a searchlight swings over the water. Someone on the bank starts shooting." },
-      { who: "narrator", text: "Then you feel the boat hit sand." },
-      { who: "boatman",  text: "This is Thailand. Get out, go!" }
+      { who: "narrator", text: "The boatman takes the silver. Halfway across, a searchlight hits the water and someone starts shooting." },
+      { who: "father", text: "We made it. This is Thailand." }
     ],
     note: { title: "Paying to cross", text: [
-      "Boatmen charged whatever families could pay. Some were honest. Others took the money and left people in the middle of the river, or turned them in."
+      "Some boatmen were honest. Others took the money and then left people in the river or turned them in."
     ] },
     next: "thai_side"
   },
@@ -397,13 +358,11 @@ var SCENES = {
   swim: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "In the Mekong", set: ["lostTou"],
     lines: [
-      { who: "tou",      text: "Hold onto the bamboo. Don't let go no matter what. Just keep kicking." },
-      { who: "narrator", text: "The current pulls harder than you expected. You can hear gunshots behind you." },
-      { who: "narrator", text: "You make it to the other side with your family. Uncle Tou doesn't." },
-      { who: "narrator", text: "You wait on the riverbank until morning, calling his name as quietly as you can." }
+      { who: "narrator", text: "Uncle Tou ties bamboo together, and you all kick across in the dark while gunshots crack behind you." },
+      { who: "narrator", text: "Your family makes it to Thailand. Uncle Tou doesn't." }
     ],
-    note: { title: "The people the river took", text: [
-      "No one knows how many people died crossing the Mekong. Almost every family that crossed has a story about someone who was lost, and many never found out what happened to them."
+    note: { title: "Lost in the river", text: [
+      "No one knows how many people died crossing the Mekong. Almost every family that crossed lost someone, and many never found out what happened to them."
     ] },
     next: "thai_side"
   },
@@ -411,12 +370,11 @@ var SCENES = {
   thai_side: {
     chapter: 3, map: "river", mood: "dawn", when: "Sunrise", where: "Nong Khai, Thailand",
     lines: [
-      { who: "narrator", text: "Thai police find your family on the riverbank. They don't send you back." },
-      { who: "narrator", text: "You ask everyone who crosses after you if they saw a man named Tou. Nobody did.", if: "lostTou" },
-      { who: "narrator", text: "They put you on a truck. Hours later it stops in a valley full of tin roofs and more people than you've ever seen in one place." }
+      { who: "narrator", if: "lostTou", text: "You wait on the riverbank until morning, calling Uncle Tou's name." },
+      { who: "narrator", text: "Thai police don't send you back. A truck takes you to a huge refugee camp called Ban Vinai." }
     ],
     note: { title: "Arriving in Thailand", text: [
-      "Thailand treated the arrivals as illegal immigrants, but allowed camps run with help from the UN refugee agency (UNHCR). At some points, refugees were pushed back across the border."
+      "Thailand called the refugees illegal immigrants, but it let the UN help run refugee camps. Sometimes refugees were pushed back across the border."
     ] },
     next: "ban_vinai"
   },
@@ -424,16 +382,14 @@ var SCENES = {
   /* ================= CHAPTER 4: THE CAMP ================= */
 
   ban_vinai: {
-    chapter: 4, map: "camp", mood: "camp", when: "1976 to 1980", where: "Ban Vinai refugee camp, Thailand", topic: "Refugees",
+    chapter: 4, map: "camp", mood: "camp", when: "1976 to 1980", where: "Ban Vinai refugee camp, Thailand", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "The camp is home now. You wait in line for rice, for water, to see a doctor. You aren't allowed to leave." },
-      { who: "narrator", text: "At least you're alive. Mai learns to walk on the dirt paths between the houses." },
-      { who: "mother",   text: "Help me sew what happened to us into a cloth, so we don't forget." },
-      { who: "narrator", text: "There's also a school in the camp where you could learn English." }
+      { who: "narrator", text: "Ban Vinai is home now. You wait in line for food and water, and you can't leave the camp." },
+      { who: "mother", text: "Help me sew our story into a cloth, so people know what happened to us. Or go learn English at the camp school." }
     ],
-    note: { title: "Ban Vinai", text: [
-      "Ban Vinai opened in 1975 and held more than 40,000 people at its peak. For a while it was the largest Hmong community in the world. It closed in 1992.",
-      "Women in the camps sewed paj ntaub, story cloths showing village life, the war and the escape across the Mekong. Selling them helped families survive. Today many are in museums."
+    note: { title: "Ban Vinai and story cloths", text: [
+      "Ban Vinai opened in 1975 and held more than 40,000 people at its biggest. It closed in 1992.",
+      "Hmong women in the camps started sewing paj ntaub story cloths that show village life, the war and the escape. They're one way refugees recorded their own history. Today many are in museums."
     ] },
     choices: [
       { label: "Learn English", to: "interview", set: ["english"], default: true },
@@ -444,14 +400,12 @@ var SCENES = {
   interview: {
     chapter: 4, map: "camp", mood: "camp", when: "1980", where: "Ban Vinai resettlement office",
     lines: [
-      { who: "official", text: "Where would your family like to go?" },
-      { who: "father",   text: "America." },
-      { who: "grandma",  text: "I want to go back to Laos. I'll wait as long as it takes." },
-      { who: "narrator", text: "Now everybody's looking at you." }
+      { who: "narrator", text: "A camp worker asks where your family wants to go. Grandma wants to wait and go home to Laos." },
+      { who: "father", text: "I say America. But you decide." }
     ],
     note: { title: "Resettlement", text: [
-      "Most refugees in the Thai camps were resettled in other countries. The United States took the most, especially after the Refugee Act of 1980. France, Australia and Canada took others.",
-      "Some families refused to leave Thailand, hoping to go home to Laos someday."
+      "Most refugees in the Thai camps were moved to other countries. The U.S. took the most, especially after the Refugee Act of 1980. France, Australia and Canada took others.",
+      "Some families refused to leave Thailand because they hoped to go home to Laos."
     ] },
     choices: [
       { label: "America", to: "snow", default: true },
@@ -463,36 +417,31 @@ var SCENES = {
   /* ================= CHAPTER 5: AMERICA ================= */
 
   snow: {
-    chapter: 5, map: "stpaul", mood: "snow", when: "Winter 1980", where: "St. Paul, Minnesota", topic: "Refugees",
+    chapter: 5, map: "stpaul", mood: "snow", when: "Winter 1980", where: "St. Paul, Minnesota", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "The first thing you notice about America is how cold it is." },
-      { who: "narrator", text: "Mai runs outside in the snow with no shoes on before anyone can grab her." },
-      { who: "narrator", text: "You're fifteen, and you're the only one in your family who speaks English. So you translate for your parents at the doctor and the welfare office.", if: "english" },
-      { who: "narrator", text: "Nobody in your family speaks English. You start ninth grade and can't understand anything the teacher says.", if: "!english" },
-      { who: "father",   text: "In Laos I was a soldier. Here I can't even read our mail." }
+      { who: "narrator", text: "Winter 1980. Your family moves to St. Paul, Minnesota, and you've never been this cold." },
+      { who: "mother", if: "english", text: "You're the only one of us who speaks English. You'll have to help us at the doctor." },
+      { who: "mother", if: "!english", text: "None of us speak English yet. You'll have to figure out school on your own." },
+      { who: "father", text: "In Laos I was a soldier. Here I can't even read our mail." }
     ],
     note: { title: "Starting over", text: [
-      "Tens of thousands of Hmong refugees resettled in the U.S. in the late 1970s and 1980s. Minnesota and California became home to the largest communities.",
-      "Many parents had been farmers or soldiers and couldn't find work that used their skills. Kids often learned English first and became their family's translators."
+      "Tens of thousands of Hmong refugees came to the U.S. in the late 1970s and 1980s. Minnesota and California got the biggest communities.",
+      "Parents often couldn't find jobs that used their skills, and kids who learned English first became their family's translators."
     ] },
     next: "fieldtrip"
   },
 
   fieldtrip: {
-    chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settler colonialism",
+    chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "Your class goes on a field trip to Fort Snelling, an old army fort on a hill above two rivers." },
-      { who: "teacher",  text: "The pioneers who built this fort turned the wilderness into Minnesota." },
-      { who: "narrator", text: "Then a Dakota woman gets up to talk to your class." },
-      { who: "dakota",   text: "We call this place Bdote. It's where the two rivers meet, and it's where my people come from." },
-      { who: "dakota",   text: "In 1862, after a war over broken treaties, the army held about sixteen hundred Dakota people in a camp right below this fort. Most of them were women, kids and elders. Hundreds died that winter." },
-      { who: "dakota",   text: "After that, the government kicked the Dakota out of Minnesota. This land was taken from us, and people live on it today." },
-      { who: "narrator", text: "You think about your family leaving Laos. Then you remember your family lives on this land now too." }
+      { who: "narrator", text: "On a field trip to Fort Snelling, your teacher says pioneers built Minnesota. Then a Dakota woman gets up to speak." },
+      { who: "narrator", text: "She says this place is Bdote, where her people come from. In 1862 the army locked about 1,600 Dakota people in a camp below this fort, and hundreds died. Then the Dakota were forced out of Minnesota." },
+      { who: "narrator", text: "Your family lost its land in Laos. Now you live on land that was taken from the Dakota." }
     ],
-    note: { title: "Settler colonialism", text: [
-      "Settler colonialism is when outsiders come to stay, take the land, and replace the people who were already there. Historian Patrick Wolfe put it this way: it's “a structure, not an event.” It keeps going after the first takeover.",
-      "After the U.S.–Dakota War of 1862, about 1,600 Dakota people were held in a camp below Fort Snelling through the winter. Estimates of the deaths range from about 130 to 300. Congress then expelled the Dakota from Minnesota.",
-      "Refugees like the Hmong didn't choose to come here, and they were displaced by colonial wars themselves. But in the U.S. they live on land taken from Native nations. Asian American and Native scholars ask what it means to be a good neighbor on that land."
+    note: { title: "Settlers of color", text: [
+      "Settler colonialism is when outsiders come, take the land, and replace the people who were already there. It doesn't end once the land is taken. It keeps going.",
+      "After the U.S.-Dakota War of 1862, about 1,600 Dakota people were held in a camp below Fort Snelling over the winter. Somewhere between 130 and 300 died. Then Congress forced the Dakota out of Minnesota.",
+      "“Settlers of color” is the idea that immigrants and refugees of color, even ones forced from their own homes, still end up living on land taken from Native nations."
     ] },
     choices: [
       { label: "Ask her a question", to: "land_ask", set: ["listened"], default: true },
@@ -501,27 +450,24 @@ var SCENES = {
   },
 
   land_ask: {
-    chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settler colonialism",
+    chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "You raise your hand. “My family lost our home too. We came here as refugees. Does that mean we're part of the problem?”" },
-      { who: "dakota",   text: "You didn't choose to come here. But you do live on Dakota land now. What matters is what you do about it." },
-      { who: "dakota",   text: "Find out whose land you live on. Learn what happened here. And show up for the people who were here first." },
-      { who: "narrator", text: "On the bus back to school, you keep thinking about what she said." }
+      { who: "narrator", text: "You ask her, “My family are refugees. Does that make us part of the problem?”" },
+      { who: "narrator", text: "She says you didn't choose to come here, but you live on Dakota land now. Learn whose land it is, and support the people who were here first." }
     ],
-    note: { title: "Being a good relative", text: [
-      "Many Native nations ask newcomers to learn whose land they live on, support tribal sovereignty (a nation's right to govern itself), and listen to Native people about their own history."
+    note: { title: "Being a good neighbor", text: [
+      "Many Native nations ask newcomers to learn whose land they're on, support Native nations' right to govern themselves, and listen to Native people about their own history."
     ] },
     next: "vincent"
   },
 
   land_quiet: {
-    chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settler colonialism",
+    chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "You don't ask your question." },
-      { who: "narrator", text: "On the bus home you look out at the frozen river. Your family got pushed off its land. Now you're living on land that got taken from somebody else." }
+      { who: "narrator", text: "You keep quiet, but on the bus home you wonder: can you be a refugee and a settler at the same time?" }
     ],
     note: { title: "Two histories, one place", text: [
-      "The war that made the Hmong refugees and the taking of Dakota land are different histories. They meet in places like St. Paul, where both communities live today."
+      "The war that made Hmong people refugees and the taking of Dakota land are different stories. They meet in places like St. Paul, where both communities live today."
     ] },
     next: "vincent"
   },
@@ -529,15 +475,13 @@ var SCENES = {
   vincent: {
     chapter: 5, map: "stpaul", mood: "night", when: "Spring 1983", where: "Your apartment, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "cousin",   text: "Did you hear about Vincent Chin? Chinese American guy in Detroit." },
-      { who: "cousin",   text: "Two autoworkers beat him to death with a baseball bat. They were mad at Japan about car jobs, and they thought he was Japanese." },
-      { who: "cousin",   text: "The judge gave them probation and a three-thousand-dollar fine. They didn't go to jail at all." },
-      { who: "cousin",   text: "Asian Americans everywhere are protesting. There's a meeting tonight. Some of the people who started the Yellow Power movement in the sixties are going to be there." },
-      { who: "father",   text: "Don't go making trouble. We're guests in this country." }
+      { who: "narrator", text: "Your cousin tells you about Vincent Chin, a Chinese American man beaten to death in Detroit by two autoworkers who blamed Japan for lost jobs. They got probation and a fine. No jail." },
+      { who: "narrator", text: "Asian Americans everywhere are protesting, and there's a Yellow Power meeting tonight." },
+      { who: "father", text: "Don't make trouble. We're guests here." }
     ],
     note: { title: "Vincent Chin", text: [
-      "In June 1982, Vincent Chin was beaten to death in Detroit by two white autoworkers. At the time, many Americans blamed Japanese car companies for lost jobs.",
-      "In 1983, the judge sentenced the killers to three years of probation and fines of about $3,000. Chinese, Japanese, Korean, Filipino and other Asian Americans organized protests together across the country. Many people see it as the start of a new wave of Asian American civil rights activism."
+      "In June 1982, Vincent Chin was beaten to death in Detroit by two white autoworkers. At the time, a lot of people blamed Japanese car companies for lost jobs.",
+      "In 1983 the judge gave the killers probation and about $3,000 in fines. Asian Americans from many backgrounds protested together all over the country."
     ] },
     choices: [
       { label: "Go to the meeting", to: "rally", set: ["joined"], default: true },
@@ -548,16 +492,13 @@ var SCENES = {
   rally: {
     chapter: 5, map: "basement", mood: "rally", when: "Spring 1983", where: "A church basement, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator",  text: "The church basement is packed. You're the youngest one there." },
-      { who: "organizer", text: "During World War Two, the government locked up my whole family in a camp. Just because we were Japanese." },
-      { who: "organizer", text: "Back in 1968 we got tired of being called “Oriental.” We picked our own name, Asian American, and we marched with Black, Latino and Native students." },
-      { who: "organizer", text: "They call us the “model minority” so we'll stay quiet and so other people of color will resent us. Well, we're done being quiet." },
-      { who: "narrator",  text: "You didn't know other Asian Americans had been through stuff like this. You stay until they start stacking the chairs." }
+      { who: "narrator", text: "The church basement is packed. An organizer says Asian Americans have marched with Black, Latino and Native students since the 1960s." },
+      { who: "narrator", text: "She says the “model minority” label is meant to keep you quiet. You realize your family's story is part of a bigger Asian American story." }
     ],
     note: { title: "Yellow Power", text: [
-      "In 1968, students at UC Berkeley formed the Asian American Political Alliance and popularized the term “Asian American” to replace “Oriental.” Inspired by the Black Power movement, they called their movement Yellow Power.",
-      "In 1968 and 1969, Asian American students joined Black, Latino and Native students in the Third World Liberation Front strikes at San Francisco State and UC Berkeley. The strikes led to the first college of Ethnic Studies in the country.",
-      "At a rally in Oakland in the late 1960s, Asian American activists held a sign that read “Yellow Peril supports Black Power.” During World War Two, about 120,000 Japanese Americans were forced into prison camps."
+      "In 1968, students at UC Berkeley formed the Asian American Political Alliance and made the name “Asian American” popular instead of “Oriental.” Inspired by Black Power, they called their movement Yellow Power.",
+      "In 1968 and 1969, Asian American, Black, Latino and Native students went on strike at San Francisco State and UC Berkeley. That led to the first college of Ethnic Studies.",
+      "During World War II, about 120,000 Japanese Americans were forced into prison camps."
     ] },
     next: "model"
   },
@@ -565,27 +506,23 @@ var SCENES = {
   home_quiet: {
     chapter: 5, map: "stpaul", mood: "night", when: "Spring 1983", where: "Your apartment, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "You stay home. Your father says it's safer, and maybe he's right." },
-      { who: "narrator", text: "You keep the flyer, though. You fold it up small and stick it in your notebook." }
+      { who: "narrator", text: "You stay home, but you keep the flyer in your notebook." }
     ],
-    note: { title: "Why some families stayed quiet", text: [
-      "Many refugee parents had survived war and persecution, so they taught their kids to keep their heads down. Speaking up felt dangerous. Many of their children grew up to be activists."
+    note: { title: "Staying quiet", text: [
+      "Many refugee parents had survived war, so they taught their kids to keep their heads down. A lot of those kids grew up to be activists anyway."
     ] },
     next: "model"
   },
 
   model: {
-    chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Model minority",
+    chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "teacher",  text: "Look at these test scores. Our Asian students work hard and never complain. Some of you could learn something from them." },
-      { who: "marcus",   text: "Oh, so now we're the problem?" },
-      { who: "narrator", text: "Everybody in class turns to look at you." },
-      { who: "narrator", text: "Your teacher doesn't know your father hasn't found a job in three years, or that your family is on welfare, or that you stay up past midnight translating letters for your parents." }
+      { who: "narrator", text: "Your teacher holds up test scores. “Our Asian students work hard and never complain. The rest of you should be more like them.”" },
+      { who: "narrator", text: "Marcus says, “So now we're the problem?” Everyone looks at you. Your teacher doesn't know your family is on welfare." }
     ],
     note: { title: "The model minority myth", text: [
-      "The term “model minority” took off in 1966, when a New York Times Magazine article held up Japanese Americans as a success story. Politicians used the idea to say that Black Americans and other groups just needed to work harder, which made racism sound like it wasn't the problem.",
-      "The myth treats very different groups as if they were the same. In the 1990 census, more than half of Hmong Americans lived below the poverty line. Today Hmong, Lao and Cambodian Americans still have some of the lowest college graduation rates of any Asian American group.",
-      "The myth also makes struggling Asian American students invisible, because people assume they're fine."
+      "The “model minority” idea took off in 1966 with a New York Times Magazine article about Japanese Americans. Politicians used it to say Black Americans just needed to work harder, which hid racism.",
+      "It also treats all Asian Americans as the same. In 1990, more than half of Hmong Americans lived in poverty, and Hmong, Lao and Cambodian Americans still have some of the lowest college graduation rates of any Asian American group."
     ] },
     choices: [
       { label: "Speak up", to: "model_speak", set: ["spoke"] },
@@ -594,28 +531,24 @@ var SCENES = {
   },
 
   model_speak: {
-    chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Model minority",
+    chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "You stand up. Your voice is shaking." },
-      { who: "narrator", text: "“That's not fair. My family's struggling too. And don't use me to make Marcus look bad.”" },
-      { who: "teacher",  text: "I... I meant that as a compliment." },
-      { who: "marcus",   text: "Thanks. For real." },
-      { who: "narrator", text: "After class, you and Marcus end up talking in the hallway until the late bell." }
+      { who: "narrator", text: "You stand up. “That's not fair. My family's struggling too. Don't use me to put Marcus down.”" },
+      { who: "narrator", text: "After class, you and Marcus talk in the hallway until the bell rings." }
     ],
     note: { title: "A wedge", text: [
-      "Critics call the model minority myth a “racial wedge”: it praises one group so that another group gets blamed. Speaking up against it is one way Asian Americans show solidarity with Black Americans."
+      "People call the model minority myth a “racial wedge” because it praises one group so another group gets blamed. Speaking up against it is one way Asian Americans stand with Black Americans."
     ] },
     next: "finale"
   },
 
   model_quiet: {
-    chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Model minority",
+    chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "You smile and look down at your desk. It's easier that way." },
-      { who: "narrator", text: "Marcus stops sitting near you after that. You wish you'd said something." }
+      { who: "narrator", text: "You stay quiet. Marcus stops sitting near you, and you wish you'd said something." }
     ],
-    note: { title: "The cost of silence", text: [
-      "The myth pressures Asian American students to stay quiet about their struggles, and it can make other students resent them. Neither group chose it."
+    note: { title: "Why staying quiet costs something", text: [
+      "The myth pressures Asian American students to hide their struggles, and it can make other students resent them. Neither group asked for it."
     ] },
     next: "finale"
   },
@@ -626,53 +559,49 @@ var SCENES = {
     chapter: 5, map: "stpaul", mood: "dawn", when: "Years later", where: "St. Paul, Minnesota", ending: "Where You’re From",
     lines: [
       { who: "narrator", text: "Years later, you're raising your own kids in St. Paul." },
-      { who: "narrator", text: "Your mother's story cloth hangs in your living room. Your kids like to find the tiny people crossing the river.", if: "cloth" },
-      { who: "narrator", text: "Every Hmong New Year, your father still sets out food for Uncle Tou.", if: "lostTou" },
-      { who: "narrator", text: "You make sure your kids know they live on Dakota land, and what happened to the Dakota here.", if: "listened" },
-      { who: "narrator", text: "You never stopped going to those meetings. These days you're the one running them.", if: "joined" },
-      { who: "narrator", text: "You became a teacher. Every year, you tell your students the truth about the “model minority” myth.", if: "spoke" },
-      { who: "narrator", text: "Sometimes you still think about that day in class and what you should have said.", if: "!spoke" },
-      { who: "narrator", text: "When people ask where you're from, you don't have a short answer. You tell them about Laos, the river, the camp, and St. Paul." }
+      { who: "narrator", if: "cloth", text: "Your mom's story cloth hangs in your living room." },
+      { who: "father", if: "lostTou", text: "Every New Year I set out food for Tou. I still miss him." },
+      { who: "narrator", if: "listened", text: "You teach your kids that they live on Dakota land." },
+      { who: "narrator", if: "joined", text: "You still go to community meetings, and now you help run them." },
+      { who: "narrator", if: "spoke", text: "You became a teacher, and you tell your students the truth about the model minority myth." },
+      { who: "narrator", if: "!spoke", text: "Sometimes you still think about that day in class." },
+      { who: "mother", text: "Don't ever forget where you came from." }
     ],
     note: { title: "Hmong Americans today", text: [
-      "More than 300,000 Hmong Americans live in the United States today. The largest communities are in Minnesota, California and Wisconsin.",
-      "Hmong Americans have been elected to state legislatures, city councils and school boards. Many families are still dealing with poverty and the trauma of war."
+      "More than 300,000 Hmong Americans live in the U.S. today, mostly in Minnesota, California and Wisconsin.",
+      "Hmong Americans have been elected to state legislatures, city councils and school boards. Many families are still dealing with poverty and the effects of the war."
     ] }
   },
 
   end_france: {
     chapter: 4, map: "stpaul", mood: "city", when: "1980", where: "Paris, France", ending: "A New Language",
     lines: [
-      { who: "narrator", text: "Your cousin picks you up at the airport in Paris. He brought winter coats, and they're all too big." },
-      { who: "narrator", text: "All the English you learned in the camp doesn't help here. You have to start over with French.", if: "english" },
-      { who: "narrator", text: "You start school and learn French. That's your third language, and you're only fifteen.", if: "!english" },
-      { who: "narrator", text: "In history class you find out Laos used to be a French colony. Now you live in France. That feels weird." },
-      { who: "narrator", text: "Every year you write to the camp to ask about Uncle Tou. They never have any news.", if: "lostTou" }
+      { who: "mother", text: "France is our home now. We'll all have to learn French." },
+      { who: "narrator", text: "In school you find out France used to rule Laos as a colony." },
+      { who: "narrator", if: "lostTou", text: "You write to the camp every year about Uncle Tou. There's never any news." }
     ],
     note: { title: "From colony to refuge", text: [
-      "France ruled Laos as a colony from 1893 to 1953. After 1975, France accepted thousands of refugees from Laos. Some Hmong families were sent to French Guiana in South America to farm, and that community is still there today."
+      "France ruled Laos as a colony from 1893 to 1953. After 1975, France took in thousands of refugees from Laos. Some Hmong families were sent to farm in French Guiana in South America, and that community is still there."
     ] }
   },
 
   end_wait: {
     chapter: 4, map: "camp", mood: "camp", when: "1980 to 1992", where: "Ban Vinai", ending: "Waiting",
     lines: [
-      { who: "narrator", text: "You tell the interviewer you're staying. Over the next few years, your neighbors leave for America one family at a time." },
-      { who: "narrator", text: "Grandmother dies in the camp in 1986. She never gets to go home to the mountains." },
-      { who: "narrator", text: "Ban Vinai closes in 1992. You're an adult now, and you still don't know where home is supposed to be." }
+      { who: "narrator", text: "You stay in the camp while your neighbors leave for America. Grandma dies there in 1986." },
+      { who: "narrator", text: "Ban Vinai closes in 1992, and you still don't know where home is." }
     ],
     note: { title: "The ones who waited", text: [
-      "When Ban Vinai closed in 1992, some refugees returned to Laos and thousands moved to a Buddhist temple called Wat Tham Krabok.",
-      "In 2004, the United States agreed to resettle about 15,000 Hmong from Wat Tham Krabok, almost thirty years after the war ended."
+      "When Ban Vinai closed in 1992, some refugees went back to Laos and thousands moved to a Buddhist temple called Wat Tham Krabok.",
+      "In 2004, the U.S. agreed to take about 15,000 Hmong from Wat Tham Krabok, almost 30 years after the war ended."
     ] }
   },
 
   end_seminar: {
     chapter: 1, map: "village", mood: "night", when: "1975 to 1980", where: "Your village", ending: "Left Behind",
     lines: [
-      { who: "narrator", text: "Your father walks down the mountain with the other men on the list. He says he'll be back before the rice harvest." },
-      { who: "narrator", text: "You get two letters from him the first year. After that, nothing." },
-      { who: "narrator", text: "You're ten, and now your family depends on you. Years later you and your mother make it across the Mekong, but you never find out what happened to your father." }
+      { who: "father", text: "I'll be back before the rice harvest. Take care of your mom." },
+      { who: "narrator", text: "Two letters come, then nothing. Years later you and your mom make it to Thailand, but you never find out what happened to him." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -698,44 +627,46 @@ var SCENES = {
       "father leaves",
       "wait 1",
       "fade out",
-      "say 2",
-      "say 3"
+      "say 2"
     ],
     note: { title: "What seminar meant", text: [
-      "Prisoners in the re-education camps did forced labor without enough food or medicine, cut off from their families. Some were released after many years. Others died there, and their families were never told."
+      "People in re-education camps did forced labor without enough food or medicine. Some were let go after many years. Others died there, and their families were never told."
     ] }
   },
 
   end_captured: {
     chapter: 2, map: "jungle", mood: "night", when: "1975", where: "On the trail", ending: "Caught",
     lines: [
-      { who: "narrator", text: "Soldiers surround your family before you can run. They tie your father's hands and march everyone back the way you came." },
-      { who: "narrator", text: "Your father gets sent to a re-education camp. The rest of you go home, and soldiers come by every week to check on you." },
-      { who: "narrator", text: "Two years later, you and your mother try to escape again." }
+      { who: "narrator", text: "Soldiers catch your family and send your dad to a re-education camp." },
+      { who: "narrator", text: "Two years later, you and your mom try to escape again." }
     ],
     note: { title: "Trying again", text: [
-      "Many families were caught the first time. Some tried two or three times before they reached Thailand. Others never got another chance."
+      "Lots of families got caught the first time. Some tried two or three times before they made it to Thailand. Others never got another chance."
     ] }
   },
 
   end_jungle: {
     chapter: 2, map: "jungle", mood: "rain", when: "1975 and after", where: "Phou Bia", ending: "The Mountains",
     lines: [
-      { who: "narrator", text: "Your family stays with the Chao Fa. You learn to walk without making noise and to cook without making smoke." },
-      { who: "narrator", text: "You're fighting for your home. But more soldiers keep coming, and every year there are fewer of you." },
-      { who: "narrator", text: "Decades later you're still hiding in these mountains, and most people outside Laos don't even know you're there." }
+      { who: "father", text: "We'll stay with the Chao Fa and fight for our home." },
+      { who: "narrator", text: "Decades later you're still hiding, and most of the world doesn't know you're there." }
     ],
     note: { title: "The jungle groups", text: [
-      "Small groups of Hmong resisters and their children lived in hiding in Laos for decades, short of food and medicine and under attack by the military. Journalists and human rights groups reported on them into the 2000s."
+      "Small groups of Hmong fighters and their families hid in Laos for decades, short on food and medicine and attacked by the army. Reporters and human rights groups wrote about them into the 2000s."
     ] }
   }
 };
 
+var CONCEPTS = [
+  { name: "Refugee knowledges", week: "Week 11", text: "Refugees aren't just victims. They know a lot about war, survival and history, and they pass it on through stories, art like paj ntaub story cloths, and their communities." },
+  { name: "Settlers of color", week: "Week 12", text: "People of color who come to the U.S., even refugees forced out of their own homes, still end up living on land taken from Native nations. Learning that history and supporting Native people matters." },
+  { name: "Yellow Power", week: "Week 10", text: "In the late 1960s, Asian Americans from different backgrounds came together to fight racism, demand ethnic studies, and push back on the “model minority” myth." }
+];
+
 var DISCUSSION = [
-  { topic: "Refugees", q: "Which choice was hardest for you? Did any choice feel like there was no good option?" },
-  { topic: "Settler colonialism", q: "The Hmong family lost their land, and then settled on land taken from the Dakota. How can both of those things be true at the same time?" },
-  { topic: "Model minority", q: "The teacher called it a compliment. Who did it actually hurt, and how?" },
-  { topic: "Yellow Power", q: "Why do you think Asian Americans from different countries decided to organize together after Vincent Chin's death?" }
+  { topic: "Refugee knowledges", q: "What did the family know or do that helped them survive? How did they keep their own story alive?" },
+  { topic: "Settlers of color", q: "The family lost their land in Laos and then lived on Dakota land. Can someone be a refugee and a settler at the same time?" },
+  { topic: "Yellow Power", q: "Why did Asian Americans from different backgrounds start organizing together? How does the model minority myth hurt both Asian American and Black students?" }
 ];
 
 var SOURCES = [
@@ -743,7 +674,7 @@ var SOURCES = [
   "Anne Fadiman, The Spirit Catches You and You Fall Down (1997)",
   "Keith Quincy, Harvesting Pa Chay's Wheat: The Hmong and America's Secret War in Laos (2000)",
   "Lynellyn D. Long, Ban Vinai: The Refugee Camp (1993)",
-  "Minnesota Historical Society, “The U.S.–Dakota War of 1862” (usdakotawar.org)",
+  "Minnesota Historical Society, “The U.S.-Dakota War of 1862” (usdakotawar.org)",
   "Candace Fujikane and Jonathan Okamura, eds., Asian Settler Colonialism (2008)",
   "Karen Ishizuka, Serve the People: Making Asian America in the Long Sixties (2016)",
   "Ellen D. Wu, The Color of Success: Asian Americans and the Origins of the Model Minority (2014)",

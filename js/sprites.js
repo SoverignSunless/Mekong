@@ -1,8 +1,5 @@
-/*
-  SPRITES: palette, characters and tiles, all drawn in code.
-  Every color in the game comes from PAL, a limited palette built around
-  paj ntaub story-cloth colors: indigo, red, green and white.
-*/
+// All the art: colors, characters, tiles and trees, drawn in code.
+// The palette is based on paj ntaub story-cloth colors (indigo, red, green, white).
 var PAL = {
   ink: "#15101e", ink2: "#251d33", black: "#0b0912",
   indigo0: "#161a3d", indigo1: "#232c6b", indigo2: "#34449a", indigo3: "#5a6fd0",
@@ -21,12 +18,12 @@ var PAL = {
 var SPRITES = (function () {
   "use strict";
 
-  /* ---------- Template helpers ---------- */
-  // M("abc.....") mirrors an 8-character half into a symmetric 16-character row.
+  // --- Template helpers ---
+  // M("abc.....") mirrors half a row into a full 16-pixel row
   function M(h) { return h + h.split("").reverse().join(""); }
   var E = "................";
 
-  /* Heads: rows 0-8 (some hair styles hang lower, e.g. braids). */
+  // heads: rows 0-8 (braids hang lower)
   var HEADS = {
     short: {
       down: [E, M("....oooo"), M("...ohhhh"), M("..ohhHhh"), M("..ohhhhh"), M("..ohssss"), M("..osesss"), M("..osesss"), M("...ossss")],
@@ -65,7 +62,7 @@ var SPRITES = (function () {
     }
   };
 
-  /* Bodies: rows 9-15. Frames: 0 = stand, 1 = step A, 2 = step B. */
+  // bodies: rows 9-15. frames: 0 = standing, 1 and 2 = walking
   var BODY = {
     down: {
       top: [M("....otta"), M("...oTtta"), M("..osTtta"), M("...obbbb"), M("....obbb")],
@@ -90,7 +87,7 @@ var SPRITES = (function () {
     }
   };
 
-  /* Accessories, drawn over the body. Each is a full 16x16 grid where "." is see-through. */
+  // extras drawn on top of the body ("." = see-through)
   function grid(rows) { var g = []; for (var i = 0; i < 16; i++) g.push(rows[i] || E); return g; }
   var ACC = {
     baby: {
@@ -120,7 +117,7 @@ var SPRITES = (function () {
     }
   };
 
-  /* ---------- Character looks ---------- */
+  // --- Character looks ---
   var LOOKS = {
     player:    { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.indigo1, topS: PAL.indigo0, accent: PAL.pink, bottom: "#1c1726", feet: PAL.earth1 },
     playerUS:  { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.red1, topS: PAL.red0, accent: PAL.gold, bottom: PAL.denim, feet: PAL.grey0 },
@@ -162,18 +159,14 @@ var SPRITES = (function () {
     var head = HEADS[L.style][dir];
     var body = BODY[d];
     var top = (d === "left" && frame === 2) ? body.topB : body.top;
-    var lower;
     if (L.skirt) {
-      lower = [body.skirt[0], body.skirt[1], body.skirt[2], body.skirtFeet[frame]];
-      if (d === "left") lower = [body.skirt[0], body.skirt[1], body.skirt[2], body.skirtFeet[frame]];
-      rows = [top[0], top[1], top[2]].concat(lower);
+      rows = [top[0], top[1], top[2], body.skirt[0], body.skirt[1], body.skirt[2], body.skirtFeet[frame]];
     } else {
       rows = top.concat(body.legs[frame]);
     }
-    if (dir === "up") rows = rows.map(function (r) { return r.replace(/s(?=[Tt])/g, "s"); });
     var g = [];
     for (var y = 0; y < 16; y++) g.push((y >= 9 ? rows[y - 9] : E).split(""));
-    // In back view, the collar trim isn't visible.
+    // no collar trim from the back
     if (dir === "up") for (var y2 = 9; y2 < 12; y2++) g[y2] = g[y2].map(function (c) { return c === "a" ? "t" : c; });
     for (var hy = 0; hy < head.length; hy++) {
       var hr = head[hy];
@@ -217,10 +210,9 @@ var SPRITES = (function () {
     return out;
   }
 
-  /* ---------- Tiles ----------
-     Hand-pixel style: every material uses a hue-shifted ramp (shadows lean blue/purple,
-     highlights lean yellow), and everything is lit from the top-left. */
-  var R = {
+  // --- Tiles ---
+  // each material has a color ramp: shadows lean blue, highlights lean yellow. Light comes from the top-left.
+  var RAMPS = {
     grass: ["#132a2c", "#1c4235", "#2a5f3f", "#3e8047", "#67a853", "#a6d06a"],
     dirt:  ["#3f2627", "#633e2f", "#8a5c3b", "#b0814f", "#d2a86c", "#ecce95"],
     water: ["#0c1a36", "#132c54", "#1d4675", "#2b6797", "#5596bf", "#a2d0e4"],
@@ -230,7 +222,7 @@ var SPRITES = (function () {
   };
   function rng(seed) { var s = seed >>> 0 || 1; return function () { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 10000) / 10000; }; }
   function px(c, x, y, col, w, h) { c.fillStyle = col; c.fillRect(x, y, w || 1, h || 1); }
-  // Smooth value noise in world space, so color patches flow across tile edges.
+  // smooth noise so color patches flow across tile edges
   function hash(x, y) { var h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
   function vnoise(x, y, sc) {
     var fx = x / sc, fy = y / sc, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
@@ -240,7 +232,7 @@ var SPRITES = (function () {
   }
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   function dither(x, y, v) { return v * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5; }
-  // Paint a 16x16 base by blending two ramp steps with dithered world-space noise.
+  // fills a tile with two shades mixed by the noise
   function patch(c, ox, oy, ramp, lo, hi, sc, bias) {
     for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
       var wx = ox + x, wy = oy + y, n = vnoise(wx, wy, sc) * 0.75 + vnoise(wx, wy, sc / 3) * 0.25 + (bias || 0);
@@ -249,9 +241,9 @@ var SPRITES = (function () {
   }
 
   function grass(c, r, ox, oy, dark) {
-    var g = R.grass, o = dark ? -1 : 0;
+    var g = RAMPS.grass, o = dark ? -1 : 0;
     patch(c, ox, oy, g, 2 + o, 3 + o, 40, dark ? -0.1 : 0);
-    // Grass tufts: a lit tip, a mid blade and a shadow under each clump.
+    // grass tufts
     var n = 5 + ((r() * 4) | 0);
     for (var i = 0; i < n; i++) {
       var x = 1 + ((r() * 13) | 0), y = 1 + ((r() * 12) | 0);
@@ -268,32 +260,32 @@ var SPRITES = (function () {
     ".": function (c, r, ox, oy) { grass(c, r, ox, oy); },
     ",": function (c, r, ox, oy) { grass(c, r, ox, oy, true); },
     "=": function (c, r, ox, oy) {
-      var d = R.dirt;
+      var d = RAMPS.dirt;
       patch(c, ox, oy, d, 3, 4, 28, -0.05);
       for (var i = 0; i < 4; i++) { var x = (r() * 15) | 0, y = (r() * 15) | 0; px(c, x, y, d[2]); px(c, x + 1, y, d[2]); }
       for (var j = 0; j < 3; j++) {
         var sx = 1 + ((r() * 13) | 0), sy = 1 + ((r() * 13) | 0);
-        px(c, sx + 1, sy + 1, d[1], 2, 1); px(c, sx, sy, R.stone[3], 2, 1); px(c, sx, sy, R.stone[4]);
+        px(c, sx + 1, sy + 1, d[1], 2, 1); px(c, sx, sy, RAMPS.stone[3], 2, 1); px(c, sx, sy, RAMPS.stone[4]);
       }
     },
     "~": function (c, r, ox, oy) {
-      var w = R.water, g = R.grass;
+      var w = RAMPS.water, g = RAMPS.grass;
       for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
         var v = vnoise(ox + x, oy + y * 3, 18);
         px(c, x, y, dither(ox + x, oy + y, v) ? w[3] : w[2]);
       }
       for (var k = 0; k < 3; k++) px(c, (r() * 12) | 0, (r() * 16) | 0, w[4], 3 + ((r() * 3) | 0), 1);
-      // Rice seedlings in planted rows, each with a reflection-shadow in the water.
+      // rice seedlings in rows
       for (var yy = 4; yy < 16; yy += 4) for (var xx = 1 + ((yy / 4) % 2) * 2; xx < 16; xx += 3) {
         px(c, xx, yy + 1, w[1], 2, 1);
         px(c, xx, yy - 1, g[3]); px(c, xx + 1, yy - 2, g[4]); px(c, xx - 1 < 0 ? 0 : xx - 1, yy - 2, g[4]); px(c, xx, yy, g[2]); px(c, xx + 1, yy, g[3]);
       }
     },
-    "^": function (c, r, ox, oy) { patch(c, ox, oy, R.grass, 0, 1, 20); },
+    "^": function (c, r, ox, oy) { patch(c, ox, oy, RAMPS.grass, 0, 1, 20); },
     "r": function (c, r, ox, oy) {
-      var s = R.straw;
+      var s = RAMPS.straw;
       px(c, 0, 0, s[3], 16, 16);
-      // Thatch laid in overlapping courses: lit straw tips, shadowed undersides.
+      // thatch in rows
       for (var y = 0; y < 16; y += 4) {
         px(c, 0, y + 3, s[2], 16, 1);
         for (var x = 0; x < 16; x++) {
@@ -305,28 +297,28 @@ var SPRITES = (function () {
       }
     },
     "w": function (c, r) {
-      var w = R.wood;
+      var w = RAMPS.wood;
       px(c, 0, 0, w[3], 16, 16);
       for (var x = 0; x < 16; x += 4) { px(c, x, 0, w[1], 1, 16); px(c, x + 1, 0, w[4], 1, 16); }
       for (var i = 0; i < 4; i++) px(c, 2 + ((r() * 4) | 0) * 4, 2 + ((r() * 10) | 0), w[2], 1, 2);
       px(c, 0, 0, w[1], 16, 2); px(c, 0, 2, w[2], 16, 1);
-      // Stone footing
-      for (var sx = 0; sx < 16; sx += 4) { px(c, sx, 13, R.stone[2], 4, 3); px(c, sx, 13, R.stone[3], 3, 1); px(c, sx + 3, 13, R.stone[1], 1, 3); }
+      // stone footing
+      for (var sx = 0; sx < 16; sx += 4) { px(c, sx, 13, RAMPS.stone[2], 4, 3); px(c, sx, 13, RAMPS.stone[3], 3, 1); px(c, sx + 3, 13, RAMPS.stone[1], 1, 3); }
     },
     "d": function (c, r) {
       TILE_DRAW.w(c, r);
-      var w = R.wood;
+      var w = RAMPS.wood;
       px(c, 3, 2, w[1], 10, 12); px(c, 4, 3, "#120d16", 8, 10); px(c, 4, 3, "#1e1622", 8, 2);
       px(c, 3, 2, w[4], 10, 1); px(c, 3, 2, w[4], 1, 12); px(c, 12, 2, w[1], 1, 12);
-      px(c, 2, 13, R.stone[3], 12, 1); px(c, 2, 14, R.stone[2], 12, 2);
+      px(c, 2, 13, RAMPS.stone[3], 12, 1); px(c, 2, 14, RAMPS.stone[2], 12, 2);
     },
     "n": function (c, r) {
       TILE_DRAW.w(c, r);
-      px(c, 3, 3, R.wood[1], 10, 8); px(c, 4, 4, "#f6c75e", 8, 6); px(c, 4, 4, "#fde59a", 3, 2);
-      px(c, 7, 4, R.wood[2], 2, 6); px(c, 4, 6, R.wood[2], 8, 1); px(c, 3, 11, R.wood[4], 10, 1);
+      px(c, 3, 3, RAMPS.wood[1], 10, 8); px(c, 4, 4, "#f6c75e", 8, 6); px(c, 4, 4, "#fde59a", 3, 2);
+      px(c, 7, 4, RAMPS.wood[2], 2, 6); px(c, 4, 6, RAMPS.wood[2], 8, 1); px(c, 3, 11, RAMPS.wood[4], 10, 1);
     },
     "v": function (c, r, ox, oy) {
-      var d = R.dirt, g = R.grass;
+      var d = RAMPS.dirt, g = RAMPS.grass;
       px(c, 0, 0, d[1], 16, 16);
       for (var y = 0; y < 16; y += 5) {
         px(c, 0, y, d[2], 16, 3); px(c, 0, y, d[3], 16, 1); px(c, 0, y + 3, d[0], 16, 1);
@@ -339,17 +331,17 @@ var SPRITES = (function () {
     },
     "x": function (c, r, ox, oy) {
       grass(c, r, ox, oy);
-      var s = R.stone;
-      px(c, 5, 13, R.grass[0], 10, 2);
+      var s = RAMPS.stone;
+      px(c, 5, 13, RAMPS.grass[0], 10, 2);
       px(c, 3, 6, s[0], 11, 8); px(c, 4, 5, s[0], 8, 1);
       px(c, 4, 6, s[2], 9, 7); px(c, 4, 6, s[3], 6, 3); px(c, 5, 6, s[4], 3, 1); px(c, 9, 10, s[1], 4, 3); px(c, 4, 12, s[1], 9, 1);
     },
     "f": function (c, r, ox, oy) {
       grass(c, r, ox, oy);
-      var w = R.wood;
-      px(c, 0, 12, R.grass[1], 16, 1);
+      var w = RAMPS.wood;
+      px(c, 0, 12, RAMPS.grass[1], 16, 1);
       px(c, 0, 7, w[3], 16, 2); px(c, 0, 7, w[4], 16, 1); px(c, 0, 11, w[2], 16, 1);
-      [2, 12].forEach(function (x) { px(c, x + 2, 13, R.grass[1], 2, 1); px(c, x, 4, w[1], 3, 10); px(c, x, 4, w[4], 1, 9); px(c, x + 1, 4, w[3], 1, 9); px(c, x, 4, w[5], 2, 1); });
+      [2, 12].forEach(function (x) { px(c, x + 2, 13, RAMPS.grass[1], 2, 1); px(c, x, 4, w[1], 3, 10); px(c, x, 4, w[4], 1, 9); px(c, x + 1, 4, w[3], 1, 9); px(c, x, 4, w[5], 2, 1); });
     }
   };
   ["T", "b", "F"].forEach(function (k) { TILE_DRAW[k] = function (c, r, ox, oy) { grass(c, r, ox, oy); }; });
@@ -361,13 +353,13 @@ var SPRITES = (function () {
     return c;
   }
 
-  /* ---------- Tall objects ---------- */
-  // A tree canopy built from overlapping leaf clumps, lit from the top-left.
+  // --- Tall objects ---
+  // tree made of overlapping leaf clumps
   function tree(variant) {
     var c = document.createElement("canvas"); c.width = 36; c.height = 44;
     var g = c.getContext("2d", { willReadFrequently: true }), r = rng(77 + variant * 131);
-    var G = variant === 1 ? ["#10262a", "#173c3a", "#225a48", "#2f7a52", "#55a05e", "#94c978"] : R.grass;
-    var w = R.wood;
+    var G = variant === 1 ? ["#10262a", "#173c3a", "#225a48", "#2f7a52", "#55a05e", "#94c978"] : RAMPS.grass;
+    var w = RAMPS.wood;
     // trunk + roots
     px(g, 15, 26, w[1], 7, 15); px(g, 16, 26, w[3], 4, 15); px(g, 16, 26, w[4], 1, 15); px(g, 20, 27, w[2], 1, 14);
     px(g, 13, 39, w[1], 3, 2); px(g, 21, 39, w[1], 3, 2); px(g, 14, 39, w[3], 1, 1);
@@ -378,7 +370,7 @@ var SPRITES = (function () {
     clumps.forEach(function (k) { disc(k[0] - 1, k[1] - 1, k[2] - 2, G[2]); });
     clumps.forEach(function (k) { disc(k[0] - 2, k[1] - 2, k[2] - 4, G[3]); });
     clumps.forEach(function (k) { disc(k[0] - 3, k[1] - 3, Math.max(1, k[2] - 7), G[4]); });
-    // leaf texture: scattered lit and shadowed specks
+    // leaf texture
     for (var i = 0; i < 70; i++) {
       var x = 2 + ((r() * 32) | 0), y = 1 + ((r() * 30) | 0), d = g.getImageData(x, y, 1, 1).data;
       if (!d[3]) continue;
@@ -404,9 +396,9 @@ var SPRITES = (function () {
   }
   function firepit(t) {
     var c = document.createElement("canvas"); c.width = 16; c.height = 24;
-    var g = c.getContext("2d"), s = R.stone;
+    var g = c.getContext("2d"), s = RAMPS.stone;
     [[2, 18], [5, 20], [9, 20], [12, 18], [4, 16], [11, 16]].forEach(function (p) { px(g, p[0], p[1] + 1, s[0], 3, 1); px(g, p[0], p[1], s[2], 3, 2); px(g, p[0], p[1], s[4], 2, 1); });
-    px(g, 4, 18, R.wood[1], 8, 2); px(g, 5, 18, R.wood[4], 2, 1); px(g, 9, 19, R.wood[3], 2, 1);
+    px(g, 4, 18, RAMPS.wood[1], 8, 2); px(g, 5, 18, RAMPS.wood[4], 2, 1); px(g, 9, 19, RAMPS.wood[3], 2, 1);
     var flick = t % 3;
     px(g, 5, 13 - flick, "#b52a2a", 6, 5 + flick);
     px(g, 6, 10 - flick, "#e2553e", 4, 7);
@@ -415,8 +407,7 @@ var SPRITES = (function () {
     if (flick === 2) px(g, 9, 9, "#e2553e", 1, 2); else px(g, 5, 10, "#e2553e", 1, 2);
     return c;
   }
-  var OBJ = { tree: tree(0), trees: [tree(0), tree(1)], bamboo: bamboo(), fire: [firepit(0), firepit(1), firepit(2)] };
-  var RAMPS = R;
+  var OBJ = { trees: [tree(0), tree(1)], bamboo: bamboo(), fire: [firepit(0), firepit(1), firepit(2)] };
 
-  return { character: character, tile: tile, OBJ: OBJ, RAMPS: RAMPS, vnoise: vnoise, LOOKS: LOOKS, _HEADS: HEADS, _BODY: BODY, _ACC: ACC, M: M };
+  return { character: character, tile: tile, OBJ: OBJ, RAMPS: RAMPS, LOOKS: LOOKS };
 })();

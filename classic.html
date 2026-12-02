@@ -8,9 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Literata:ital,opsz,wght@1,7..72,500&display=swap">
 <style>
-/* Layout: a full-screen "screening room". Scene art fills the frame, a title card sits top-left,
-   subtitles sit bottom-center, and choices rise from the bottom with a draining timer, like interactive TV.
-   Deliberately single-theme (dark), because it imitates a streaming player. */
+/* Older version of the game: full-screen scenes with subtitles and timed choices. */
 :root {
   color-scheme: dark;
   --black: #07080c;
@@ -56,9 +54,8 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--text); ou
 .card h2 { margin: 6px 0 8px; font-family: var(--font-display); font-weight: 900; font-stretch: 68%; text-transform: uppercase; line-height: 0.92; font-size: clamp(2.6rem, 11vw, 5.5rem); letter-spacing: 0.005em; text-wrap: balance; }
 .card .place { font-size: 1rem; color: var(--dim); }
 .chip { display: inline-block; margin-top: 12px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 3px; padding: 3px 7px; }
-.chip.t-Refugees { color: #8fb3ff; }
-.chip.t-Settler { color: #ffb36b; }
-.chip.t-Model { color: #f58bd0; }
+.chip.t-Refugee { color: #8fb3ff; }
+.chip.t-Settlers { color: #ffb36b; }
 .chip.t-Yellow { color: #ffd84a; }
 
 /* Subtitles */
@@ -243,7 +240,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var TIMER_SECONDS = 15;
 
-  /* ---------------- Background art ---------------- */
+  // --- Background art ---
   var MOODS = {
     fire:  { sky: ["#1a0d08", "#3a1a0c", "#09060a"], fx: "embers", glow: "rgba(255,120,40,0.35)" },
     dust:  { sky: ["#3b2414", "#8a4a22", "#20120a"], fx: "dust",   glow: "rgba(255,170,90,0.28)" },
@@ -342,7 +339,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
   window.addEventListener("resize", function () { resize(); if (reduced) draw(performance.now()); });
   resize(); requestAnimationFrame(loop);
 
-  /* ---------------- State ---------------- */
+  // --- State ---
   var KEY = "atm2-";
   function store(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(KEY + k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -361,10 +358,10 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
   }
   function topicClass(t) { return "chip t-" + String(t).split(" ")[0]; }
 
-  /* ---------------- Title screen ---------------- */
+  // --- Title screen ---
   function buildStatic() {
     $("credits").innerHTML = CREDITS.map(function (c) { return "<div><span>" + esc(c.role) + "</span>" + esc(c.name) + "</div>"; }).join("");
-    $("topicChips").innerHTML = ["Refugees", "Settler colonialism", "Model minority", "Yellow Power"].map(function (t) { return '<span class="' + topicClass(t) + '">' + t + "</span>"; }).join("");
+    $("topicChips").innerHTML = CONCEPTS.map(function (c) { return c.name; }).map(function (t) { return '<span class="' + topicClass(t) + '">' + t + "</span>"; }).join("");
     $("discuss").innerHTML = DISCUSSION.map(function (d) { return "<li><b>" + esc(d.topic) + ".</b> " + esc(d.q) + "</li>"; }).join("");
     $("sources").innerHTML = SOURCES.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
   }
@@ -381,7 +378,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
     setTimeout(function () { $("btnPlay").focus(); }, 50);
   }
 
-  /* ---------------- Scene playback ---------------- */
+  // --- Scene playback ---
   function startScene(id) {
     stopAll();
     var sc = SCENES[id]; if (!sc) return;
@@ -457,7 +454,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
     showChoices();
   }
 
-  /* ---------------- Choices ---------------- */
+  // --- Choices ---
   var current = [];
   function showChoices() {
     phase = "choice";
@@ -506,7 +503,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
   }
   function hideChoices() { $("choices").classList.remove("show"); cancelAnimationFrame(choiceRaf); }
 
-  /* ---------------- Ending ---------------- */
+  // --- Ending ---
   function showEnd() {
     phase = "end";
     var sc = SCENES[S.scene];
@@ -518,7 +515,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
     save();
   }
 
-  /* ---------------- History panel ---------------- */
+  // --- History panel ---
   function isPanelOpen() { return $("panel").classList.contains("show"); }
   function openPanel() {
     var sc = SCENES[S.scene] || SCENES[START];
@@ -533,7 +530,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
     if (phase === "lines") showLine(S.line);
   }
 
-  /* ---------------- Controls ---------------- */
+  // --- Controls ---
   function stopAudio() { if (audio) { try { audio.pause(); } catch (e) {} audio = null; } }
   function stopAll() { clearTimeout(lineTimer); clearTimeout(cardHide); cancelAnimationFrame(choiceRaf); stopAudio(); hideChoices(); }
   function save() { try { sessionStorage.setItem(KEY + "state", JSON.stringify(S)); } catch (e) {} }
@@ -571,7 +568,7 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
     if (phase === "choice") { var n = parseInt(k, 10); if (n >= 1 && n <= current.length) { e.preventDefault(); pick(n - 1); } }
   });
 
-  /* ---------------- Boot ---------------- */
+  // --- Boot ---
   buildStatic(); syncToggles();
   function start(data) {
     var saved = data && data.S;
