@@ -840,7 +840,6 @@
     $("byline").textContent = "Made by " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
     var ideas = CONCEPTS.map(function (c) { return "<dt>" + esc(c.name) + "</dt><dd>" + esc(c.text) + "</dd>"; }).join("");
     $("ideasStart").innerHTML = ideas; $("ideasEnd").innerHTML = ideas;
-    $("discuss").innerHTML = DISCUSSION.map(function (d) { return "<li><b>" + esc(d.topic) + ".</b> " + esc(d.q) + "</li>"; }).join("");
     $("sources").innerHTML = SOURCES.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
   }
 

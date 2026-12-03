@@ -867,16 +867,11 @@ var SCENES = {
 };
 
 var CONCEPTS = [
-  { name: "Refugee knowledges", week: "Week 11", text: "Refugees aren't just victims. They know a lot about war, survival and history, and they pass it on through stories, art like paj ntaub story cloths, and their communities." },
-  { name: "Settlers of color", week: "Week 12", text: "People of color who come to the U.S., even refugees forced out of their own homes, still end up living on land taken from Native nations. Learning that history and supporting Native people matters." },
-  { name: "Yellow Power", week: "Week 10", text: "In the late 1960s, Asian Americans from different backgrounds came together to fight racism, demand ethnic studies, and push back on the “model minority” myth." }
+  { name: "Refugee knowledges", week: "Week 11", text: "Refugees aren't just people bad stuff happened to. They know a lot about war and how to survive it, and they keep their history alive through stories, story cloths and their communities." },
+  { name: "Settlers of color", week: "Week 12", text: "Even if your family came here as refugees, you're still living on land that was taken from Native people. Knowing that history and backing Native people up is part of living here." },
+  { name: "Yellow Power", week: "Week 10", text: "In the late 60s, Asian Americans from all kinds of backgrounds teamed up to fight racism, push for ethnic studies, and call out the “model minority” myth." }
 ];
 
-var DISCUSSION = [
-  { topic: "Refugee knowledges", q: "What did the family know or do that helped them survive? How did they keep their own story alive?" },
-  { topic: "Settlers of color", q: "The family lost their land in Laos and then lived on Dakota land. Can someone be a refugee and a settler at the same time?" },
-  { topic: "Yellow Power", q: "Why did Asian Americans from different backgrounds start organizing together? How does the model minority myth hurt both Asian American and Black students?" }
-];
 
 var SOURCES = [
   "Kao Kalia Yang, The Latehomecomer: A Hmong Family Memoir (2008)",

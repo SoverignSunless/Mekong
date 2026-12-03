@@ -132,8 +132,6 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--text); ou
 .end-label { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--green); }
 .trail { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .trail li { font-size: 0.8rem; border: 1px solid var(--faint); border-radius: 999px; padding: 3px 10px; color: #dcdde2; }
-.discuss { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: #dcdde2; max-width: 38rem; }
-.discuss b { color: var(--text); }
 details.sources { font-size: 0.85rem; color: var(--dim); max-width: 38rem; }
 details.sources summary { cursor: pointer; font-weight: 700; color: var(--text); }
 details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; }
@@ -222,10 +220,6 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
       <div class="row">
         <button class="play" id="btnAgain" type="button">Play again</button>
         <button class="ghost" id="btnEndHistory" type="button">What really happened</button>
-      </div>
-      <div>
-        <div class="found" style="margin-bottom:8px">Talk about it</div>
-        <ol class="discuss" id="discuss"></ol>
       </div>
       <details class="sources"><summary>Sources and further reading</summary><ul id="sources"></ul></details>
     </div>
@@ -362,7 +356,6 @@ details.sources ul { padding-left: 1.2rem; display: flex; flex-direction: column
   function buildStatic() {
     $("credits").innerHTML = CREDITS.map(function (c) { return "<div><span>" + esc(c.role) + "</span>" + esc(c.name) + "</div>"; }).join("");
     $("topicChips").innerHTML = CONCEPTS.map(function (c) { return c.name; }).map(function (t) { return '<span class="' + topicClass(t) + '">' + t + "</span>"; }).join("");
-    $("discuss").innerHTML = DISCUSSION.map(function (d) { return "<li><b>" + esc(d.topic) + ".</b> " + esc(d.q) + "</li>"; }).join("");
     $("sources").innerHTML = SOURCES.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
   }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
