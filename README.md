@@ -29,6 +29,7 @@ If it's slow on a Chromebook, go to Menu > Settings > Visual effects: Off.
 - `js/font.js` - the pixel font (made by `tools/build_font.py`)
 - `script.html` - recording script for voice lines
 - `classic.html` - our older version of the game
+- `playground/` - a place to practice code. The game doesn't use it.
 
 ## Adding stuff
 - **Lines:** edit `story.js`. Each scene says which map it's on, who's there and what happens.

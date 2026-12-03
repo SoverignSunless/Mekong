@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground</title>
+<style>
+  body { margin: 0; padding: 24px 16px; background: #11142a; color: #f3ecd9; font: 16px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #a5a9bf; }
+  #out { white-space: pre-wrap; background: #181c36; border: 1px solid #2e3456; padding: 12px; min-height: 120px; }
+  .err { color: #e4645a; }
+</style>
+</head>
+<body>
+<h1>Playground</h1>
+<p>Edit playground.js, then refresh this page to run it. This has nothing to do with the game.</p>
+<div id="out"></div>
+<script>
+  var out = document.getElementById("out");
+  function print() { out.textContent += Array.prototype.join.call(arguments, " ") + "\n"; }
+  window.addEventListener("error", function (e) {
+    var line = document.createElement("span"); line.className = "err";
+    line.textContent = "Error: " + e.message + (e.lineno ? " (line " + e.lineno + ")" : "") + "\n";
+    out.appendChild(line);
+  });
+</script>
+<script src="playground.js"></script>
+</body>
+</html>
