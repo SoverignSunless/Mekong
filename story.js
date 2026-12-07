@@ -21,7 +21,7 @@
     mood                   only used by classic.html
 
   Staging
-    map                    village, airfield, jungle, river, camp, stpaul, fort, basement, classroom
+    map                    village, airfield, jungle, river, camp, stpaul, france, fort, classroom
     time / weather         "day", "dusk", "night" / "embers", "rain", "snow", "none"
     cast                   where people start: player: [6, 6, "down"] = column 6, row 6, facing down
     steps                  the cutscene in plain English:
@@ -322,8 +322,8 @@ var SCENES = {
       { who: "mother", if: "rice", text: "The rice is running low. Everyone gets a handful tonight." },
       { who: "mother", if: "!rice", text: "There's barely any food left, and Mai won't stop crying." },
       { who: "narrator", text: "When soldiers get close, the adults give the babies a tiny bit of opium so they stay quiet." },
-      { who: "mother", text: "We need food. We can search the forest or try that village." }
-    ],
+      { who: "father", text: "Uncle Tou knows which roots and bamboo shoots are safe. It's slow, but nobody will see us." }
+    ], weather: "rain",
     time: "night", weather: "rain",
     cast: {
       player: [17, 6, "left"],
@@ -336,65 +336,20 @@ var SCENES = {
       "fade in",
       "say 1",
       "say 2-4",
-      "mother faces player",
+      "tou walks to 12,5",
+      "tou faces left",
+      "father faces left",
       "say 5"
     ],
     note: { title: "The walk", text: [
       "Escaping through the jungle could take weeks or months. People died from hunger, sickness and gunfire.",
-      "Many survivors say babies were given small amounts of opium to keep them quiet near soldiers. It was a desperate choice, and some babies didn't survive it."
-    ] },
-    choices: [
-      { label: "Search the forest", to: "forage", default: true },
-      { label: "Go to the village", to: "trade" }
-    ]
-  },
-
-  forage: {
-    chapter: 2, map: "jungle", mood: "rain", when: "Weeks later", where: "The forests below Phou Bia",
-    lines: [
-      { who: "father", text: "Uncle Tou knows which roots and bamboo shoots are safe. It's slow, but nobody will see us." }
-    ],
-    steps: [
-      "tou walks to 12,5",
-      "tou faces left",
-      "father faces left",
-      "say 1",
-      "tou walks to 20,6"
-    ],
-    note: { title: "Knowing the land", text: [
+      "Many survivors say babies were given small amounts of opium to keep them quiet near soldiers. It was a desperate choice, and some babies didn't survive it.",
       "Hmong families were mountain farmers who knew the forest really well. That knowledge kept a lot of people alive."
     ] },
     next: "patrol"
   },
 
-  trade: {
-    chapter: 2, map: "jungle", mood: "dust", when: "Weeks later", where: "A village in the valley",
-    lines: [
-      { who: "father", if: "silver", text: "The farmer took one of Grandma's silver bars for this rice." },
-      { who: "mother", if: "!silver", text: "A farmer's wife snuck us some rice." },
-      { who: "father", text: "That boy is running to tell the soldiers." },
-      { who: "mother", text: "Grandma can't walk any more today." }
-    ],
-    steps: [
-      "farmer appears at 21,5 facing down",
-      "father walks to 21,6",
-      "father faces up",
-      "say 1-2",
-      "boy appears at 22,5 facing right",
-      "boy runs to 26,5",
-      "boy leaves",
-      "father faces left",
-      "say 3",
-      "say 4"
-    ],
-    note: { title: "Informers", text: [
-      "Villagers could get punished for helping escaping families. Some reported them out of fear or for a reward."
-    ] },
-    choices: [
-      { label: "Leave now", to: "patrol", default: true },
-      { label: "Rest here tonight", to: "end_captured" }
-    ]
-  },
+
 
   patrol: {
     chapter: 2, map: "jungle", mood: "night", when: "Before dawn", where: "A ridge above the trail",
@@ -584,6 +539,28 @@ var SCENES = {
       { who: "narrator", text: "Ban Vinai is home now. You wait in line for food and water, and you can't leave the camp." },
       { who: "mother", text: "Help me sew our story into a cloth, so people know what happened to us. Or go learn English at the camp school." }
     ],
+    time: "day", weather: "dust",
+    cast: {
+      player: [5, 6, "up"],
+      mother: [6, 5, "right"],
+      father: [3, 5, "down"],
+      grandma: [2, 6, "right"],
+      tou: [3, 6, "up", null, "!lostTou"],
+      crowd1: [16, 8, "left", "villagerB"],
+      crowd2: [17, 8, "left", "villager"],
+      crowd3: [18, 8, "left", "villagerC"],
+      crowd4: [19, 8, "left", "villagerD"],
+      crowd5: [20, 8, "left", "villagerB"],
+      crowd6: [21, 8, "left", "villager"]
+    },
+    steps: [
+      "fade in",
+      "camera pans to 17,8",
+      "say 1",
+      "camera follows player",
+      "mother faces player",
+      "say 2"
+    ],
     note: { title: "Ban Vinai and story cloths", text: [
       "Ban Vinai opened in 1975 and held more than 40,000 people at its biggest. It closed in 1992.",
       "Hmong women in the camps started sewing paj ntaub story cloths that show village life, the war and the escape. They're one way refugees recorded their own history. Today many are in museums."
@@ -595,10 +572,20 @@ var SCENES = {
   },
 
   interview: {
-    chapter: 4, map: "camp", mood: "camp", when: "1980", where: "Ban Vinai resettlement office",
+    chapter: 4, map: "camp", mood: "camp", when: "1976 to 1980", where: "Ban Vinai refugee camp, Thailand",
     lines: [
       { who: "narrator", text: "A camp worker asks where your family wants to go. Grandma wants to wait and go home to Laos." },
       { who: "father", text: "I say America. But you decide." }
+    ],
+    steps: [
+      "worker appears at 16,1 facing down",
+      "camera pans to 11,4",
+      "worker walks to 6,6",
+      "worker faces left",
+      "camera follows player",
+      "say 1",
+      "father faces player",
+      "say 2"
     ],
     note: { title: "Resettlement", text: [
       "Most refugees in the Thai camps were moved to other countries. The U.S. took the most, especially after the Refugee Act of 1980. France, Australia and Canada took others.",
@@ -621,6 +608,24 @@ var SCENES = {
       { who: "mother", if: "!english", text: "None of us speak English yet. You'll have to figure out school on your own." },
       { who: "father", text: "In Laos I was a soldier. Here I can't even read our mail." }
     ],
+    time: "cold", weather: "snow",
+    cast: {
+      player: [14, 9, "up"],
+      father: [15, 9, "up"],
+      mother: [13, 9, "up"],
+      mai: [16, 9, "up", "mai"],
+      tou: [17, 9, "up", null, "!lostTou"]
+    },
+    steps: [
+      "fade in",
+      "say 1",
+      "mai runs to 18,6",
+      "mother faces player",
+      "say 2-3",
+      "father walks to 15,4",
+      "father faces up",
+      "say 4"
+    ],
     note: { title: "Starting over", text: [
       "Tens of thousands of Hmong refugees came to the U.S. in the late 1970s and 1980s. Minnesota and California got the biggest communities.",
       "Parents often couldn't find jobs that used their skills, and kids who learned English first became their family's translators."
@@ -634,6 +639,27 @@ var SCENES = {
       { who: "narrator", text: "On a field trip to Fort Snelling, your teacher says pioneers built Minnesota. Then a Dakota woman gets up to speak." },
       { who: "narrator", text: "She says this place is Bdote, where her people come from. In 1862 the army locked about 1,600 Dakota people in a camp below this fort, and hundreds died. Then the Dakota were forced out of Minnesota." },
       { who: "narrator", text: "Your family lost its land in Laos. Now you live on land that was taken from the Dakota." }
+    ],
+    time: "day", weather: "none",
+    cast: {
+      player: [10, 8, "up"],
+      marcus: [11, 8, "up"],
+      teacher: [8, 5, "down"],
+      dakota: [12, 5, "down"],
+      crowd1: [7, 7, "up", "studentA"],
+      crowd2: [8, 8, "up", "studentB"],
+      crowd3: [9, 7, "up", "studentC"],
+      crowd4: [12, 7, "up", "studentD"],
+      crowd5: [13, 8, "up", "studentA"],
+      crowd6: [12, 8, "up", "studentB"]
+    },
+    steps: [
+      "fade in",
+      "say 1",
+      "camera pans to 25,15",
+      "say 2",
+      "camera follows player",
+      "say 3"
     ],
     note: { title: "Settlers of color", text: [
       "Settler colonialism is when outsiders come, take the land, and replace the people who were already there. It doesn't end once the land is taken. It keeps going.",
@@ -652,6 +678,13 @@ var SCENES = {
       { who: "narrator", text: "You ask her, “My family are refugees. Does that make us part of the problem?”" },
       { who: "narrator", text: "She says you didn't choose to come here, but you live on Dakota land now. Learn whose land it is, and support the people who were here first." }
     ],
+    steps: [
+      "player walks to 12,6",
+      "player faces up",
+      "dakota faces player",
+      "say 1",
+      "say 2"
+    ],
     note: { title: "Being a good neighbor", text: [
       "Many Native nations ask newcomers to learn whose land they're on, support Native nations' right to govern themselves, and listen to Native people about their own history."
     ] },
@@ -662,6 +695,10 @@ var SCENES = {
     chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
       { who: "narrator", text: "You keep quiet, but on the bus home you wonder: can you be a refugee and a settler at the same time?" }
+    ],
+    steps: [
+      "player faces down",
+      "say 1"
     ],
     note: { title: "Two histories, one place", text: [
       "The war that made Hmong people refugees and the taking of Dakota land are different stories. They meet in places like St. Paul, where both communities live today."
@@ -676,46 +713,67 @@ var SCENES = {
       { who: "narrator", text: "Asian Americans everywhere are protesting, and there's a Yellow Power meeting tonight." },
       { who: "father", text: "Don't make trouble. We're guests here." }
     ],
-    note: { title: "Vincent Chin", text: [
+    time: "dusk", weather: "none",
+    cast: {
+      player: [15, 4, "down"],
+      father: [14, 4, "right"]
+    },
+    steps: [
+      "fade in",
+      "cousin appears at 15,9 facing up",
+      "cousin walks to 15,5",
+      "say 1",
+      "say 2",
+      "father faces cousin",
+      "say 3"
+    ],
+    note: { title: "Vincent Chin and Yellow Power", text: [
       "In June 1982, Vincent Chin was beaten to death in Detroit by two white autoworkers. At the time, a lot of people blamed Japanese car companies for lost jobs.",
-      "In 1983 the judge gave the killers probation and about $3,000 in fines. Asian Americans from many backgrounds protested together all over the country."
+      "In 1983 the judge gave the killers probation and about $3,000 in fines. Asian Americans from many backgrounds protested together all over the country.",
+      "In 1968, students at UC Berkeley formed the Asian American Political Alliance and made the name “Asian American” popular instead of “Oriental.” Inspired by Black Power, they called their movement Yellow Power.",
+      "In 1968 and 1969, Asian American, Black, Latino and Native students went on strike at San Francisco State and UC Berkeley. That led to the first college of Ethnic Studies."
     ] },
     choices: [
-      { label: "Go to the meeting", to: "rally", set: ["joined"], default: true },
-      { label: "Stay home", to: "home_quiet" }
+      { label: "Go to the meeting", to: "model", set: ["joined"], default: true },
+      { label: "Stay home", to: "model" }
     ]
   },
 
-  rally: {
-    chapter: 5, map: "basement", mood: "rally", when: "Spring 1983", where: "A church basement, St. Paul", topic: "Yellow Power",
-    lines: [
-      { who: "narrator", text: "The church basement is packed. An organizer says Asian Americans have marched with Black, Latino and Native students since the 1960s." },
-      { who: "narrator", text: "She says the “model minority” label is meant to keep you quiet. You realize your family's story is part of a bigger Asian American story." }
-    ],
-    note: { title: "Yellow Power", text: [
-      "In 1968, students at UC Berkeley formed the Asian American Political Alliance and made the name “Asian American” popular instead of “Oriental.” Inspired by Black Power, they called their movement Yellow Power.",
-      "In 1968 and 1969, Asian American, Black, Latino and Native students went on strike at San Francisco State and UC Berkeley. That led to the first college of Ethnic Studies.",
-      "During World War II, about 120,000 Japanese Americans were forced into prison camps."
-    ] },
-    next: "model"
-  },
 
-  home_quiet: {
-    chapter: 5, map: "stpaul", mood: "night", when: "Spring 1983", where: "Your apartment, St. Paul", topic: "Yellow Power",
-    lines: [
-      { who: "narrator", text: "You stay home, but you keep the flyer in your notebook." }
-    ],
-    note: { title: "Staying quiet", text: [
-      "Many refugee parents had survived war, so they taught their kids to keep their heads down. A lot of those kids grew up to be activists anyway."
-    ] },
-    next: "model"
-  },
 
   model: {
     chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
+      { who: "narrator", if: "joined", text: "At the meeting last spring, an organizer said Asian Americans have marched with Black, Latino and Native students since the 1960s, and that the “model minority” label is meant to keep you quiet." },
+      { who: "narrator", if: "!joined", text: "You skipped that meeting last spring, but you still have the flyer in your notebook." },
       { who: "narrator", text: "Your teacher holds up test scores. “Our Asian students work hard and never complain. The rest of you should be more like them.”" },
       { who: "narrator", text: "Marcus says, “So now we're the problem?” Everyone looks at you. Your teacher doesn't know your family is on welfare." }
+    ],
+    time: "day", weather: "none",
+    cast: {
+      player: [9, 6, "up"],
+      marcus: [12, 6, "up"],
+      teacher: [6, 2, "down"],
+      crowd1: [3, 4, "up", "studentA"],
+      crowd2: [6, 4, "up", "studentB"],
+      crowd3: [9, 4, "up", "studentC"],
+      crowd4: [12, 4, "up", "studentD"],
+      crowd5: [3, 6, "up", "studentB"],
+      crowd6: [6, 6, "up", "studentC"],
+      crowd7: [6, 8, "up", "studentA"],
+      crowd8: [9, 8, "up", "studentD"],
+      crowd9: [12, 8, "up", "studentA"]
+    },
+    steps: [
+      "fade in",
+      "say 1-2",
+      "teacher walks to 9,2",
+      "teacher faces down",
+      "say 3",
+      "crowd3 faces player",
+      "crowd6 faces player",
+      "marcus faces player",
+      "say 4"
     ],
     note: { title: "The model minority myth", text: [
       "The “model minority” idea took off in 1966 with a New York Times Magazine article about Japanese Americans. Politicians used it to say Black Americans just needed to work harder, which hid racism.",
@@ -733,6 +791,16 @@ var SCENES = {
       { who: "narrator", text: "You stand up. “That's not fair. My family's struggling too. Don't use me to put Marcus down.”" },
       { who: "narrator", text: "After class, you and Marcus talk in the hallway until the bell rings." }
     ],
+    steps: [
+      "say 1",
+      "fade out",
+      "crowd leaves",
+      "teacher leaves",
+      "player appears at 14,10 facing right",
+      "marcus appears at 15,10 facing left",
+      "fade in",
+      "say 2"
+    ],
     note: { title: "A wedge", text: [
       "People call the model minority myth a “racial wedge” because it praises one group so another group gets blamed. Speaking up against it is one way Asian Americans stand with Black Americans."
     ] },
@@ -743,6 +811,11 @@ var SCENES = {
     chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
       { who: "narrator", text: "You stay quiet. Marcus stops sitting near you, and you wish you'd said something." }
+    ],
+    steps: [
+      "marcus walks to 3,8",
+      "marcus faces up",
+      "say 1"
     ],
     note: { title: "Why staying quiet costs something", text: [
       "The myth pressures Asian American students to hide their struggles, and it can make other students resent them. Neither group asked for it."
@@ -764,6 +837,20 @@ var SCENES = {
       { who: "narrator", if: "!spoke", text: "Sometimes you still think about that day in class." },
       { who: "mother", text: "Don't ever forget where you came from." }
     ],
+    time: "night", weather: "snow",
+    cast: {
+      player: [15, 5, "down", "playerAdult"],
+      kid1: [14, 6, "up", "kid"],
+      kid2: [16, 6, "up", "kidB"],
+      father: [13, 4, "right", "fatherOld"],
+      mother: [17, 4, "left", "motherOld"]
+    },
+    steps: [
+      "fade in",
+      "say 1-7",
+      "mother faces player",
+      "say 8"
+    ],
     note: { title: "Hmong Americans today", text: [
       "More than 300,000 Hmong Americans live in the U.S. today, mostly in Minnesota, California and Wisconsin.",
       "Hmong Americans have been elected to state legislatures, city councils and school boards. Many families are still dealing with poverty and the effects of the war."
@@ -771,11 +858,24 @@ var SCENES = {
   },
 
   end_france: {
-    chapter: 4, map: "stpaul", mood: "city", when: "1980", where: "Paris, France", ending: "A New Language",
+    chapter: 4, map: "france", mood: "city", when: "1980", where: "Paris, France", ending: "A New Language",
     lines: [
       { who: "mother", text: "France is our home now. We'll all have to learn French." },
       { who: "narrator", text: "In school you find out France used to rule Laos as a colony." },
       { who: "narrator", if: "lostTou", text: "You write to the camp every year about Uncle Tou. There's never any news." }
+    ],
+    time: "day", weather: "none",
+    cast: {
+      player: [15, 5, "up"],
+      father: [14, 4, "up", "fatherUS"],
+      mother: [16, 4, "up", "motherUS"],
+      mai: [15, 6, "up", "mai"]
+    },
+    steps: [
+      "fade in",
+      "mother faces player",
+      "say 1",
+      "say 2-3"
     ],
     note: { title: "From colony to refuge", text: [
       "France ruled Laos as a colony from 1893 to 1953. After 1975, France took in thousands of refugees from Laos. Some Hmong families were sent to farm in French Guiana in South America, and that community is still there."
@@ -787,6 +887,16 @@ var SCENES = {
     lines: [
       { who: "narrator", text: "You stay in the camp while your neighbors leave for America. Grandma dies there in 1986." },
       { who: "narrator", text: "Ban Vinai closes in 1992, and you still don't know where home is." }
+    ],
+    steps: [
+      "say 1",
+      "fade out",
+      "crowd leaves",
+      "worker leaves",
+      "grandma leaves",
+      "light dusk",
+      "fade in",
+      "say 2"
     ],
     note: { title: "The ones who waited", text: [
       "When Ban Vinai closed in 1992, some refugees went back to Laos and thousands moved to a Buddhist temple called Wat Tham Krabok.",

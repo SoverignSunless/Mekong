@@ -50,6 +50,7 @@
   function audioInit() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
     if (AC && AC.state === "suspended") AC.resume();
+    if (AC) refreshAmbience();
   }
   function tone(freq, dur, type, vol, slide) {
     if (!SET.sound || !AC) return;
@@ -66,10 +67,83 @@
     bump: function () { tone(110, 0.06, "triangle", 0.05); },
     shot: function () { tone(160, 0.18, "sawtooth", 0.06, 0.3); }
   };
-  var PITCH = { narrator: 0, father: 300, mother: 520, grandma: 460, tou: 340, soldier: 250, boatman: 280, fighter: 290, official: 380, teacher: 360, dakota: 480, cousin: 400, organizer: 500, marcus: 330 };
+  var PITCH = { father: 300, mother: 520 };
   function blip(who) {
     if (who === "narrator") tone(260, 0.035, "triangle", 0.03);
     else tone(PITCH[who] || 400, 0.03, "square", 0.018);
+  }
+  // background sound for each place, made from filtered noise plus small chirps and ticks
+  var amb = { want: null, kind: null, out: null, stops: [] }, noiseBuf = null;
+  function noiseSource() {
+    if (!noiseBuf) {
+      noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    var s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s;
+  }
+  function hiss(type, freq, q, vol) {
+    var s = noiseSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(amb.out); s.start();
+    amb.stops.push(function () { try { s.stop(); } catch (e) {} });
+    return g;
+  }
+  function swell(param, rate, depth) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.value = rate; g.gain.value = depth; o.connect(g); g.connect(param); o.start();
+    amb.stops.push(function () { try { o.stop(); } catch (e) {} });
+  }
+  function every(ms, chance, fn) {
+    var id = setInterval(function () { if (amb.out && mode !== "pause" && Math.random() < chance) fn(); }, ms);
+    amb.stops.push(function () { clearInterval(id); });
+  }
+  function chirp(f1, f2, dur, vol, type, delay) {
+    var t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(f1, t); o.frequency.linearRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(amb.out); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function cricket() { for (var i = 0; i < 3; i++) chirp(4300, 4200, 0.04, 0.012, "triangle", i * 0.07); }
+  function bird() { var f = 1800 + Math.random() * 1400; chirp(f, f * 1.3, 0.09, 0.02); chirp(f * 1.2, f, 0.1, 0.018, "sine", 0.14); }
+  function clockTick() { chirp(2200, 2000, 0.015, 0.012, "square"); }
+  var AMBIENCE = {
+    night: function () { hiss("lowpass", 380, 0.5, 0.012); every(700, 0.6, cricket); },
+    wind: function () { swell(hiss("bandpass", 420, 0.9, 0.035).gain, 0.09, 0.025); },
+    rain: function () { swell(hiss("bandpass", 1900, 0.4, 0.045).gain, 0.13, 0.01); hiss("lowpass", 260, 0.6, 0.02); },
+    river: function () { swell(hiss("lowpass", 520, 0.8, 0.05).gain, 0.21, 0.02); every(900, 0.4, cricket); },
+    camp: function () { hiss("lowpass", 650, 0.6, 0.014); hiss("highpass", 5200, 0.7, 0.003); every(1600, 0.5, bird); },
+    city: function () { hiss("lowpass", 160, 0.7, 0.03); every(2200, 0.4, bird); },
+    birds: function () { swell(hiss("bandpass", 600, 0.7, 0.012).gain, 0.12, 0.008); every(1300, 0.6, bird); },
+    room: function () { hiss("lowpass", 200, 0.5, 0.01); every(1000, 1, clockTick); }
+  };
+  function setAmbience(kind) { amb.want = kind || null; refreshAmbience(); }
+  function refreshAmbience() {
+    var kind = SET.sound && AC ? amb.want : null;
+    if (kind === amb.kind) return;
+    stopAmbience();
+    amb.kind = kind;
+    if (!kind || !AMBIENCE[kind]) return;
+    amb.out = AC.createGain();
+    amb.out.gain.setValueAtTime(0.0001, AC.currentTime);
+    amb.out.gain.linearRampToValueAtTime(1, AC.currentTime + 1.5);
+    amb.out.connect(AC.destination);
+    AMBIENCE[kind]();
+  }
+  function stopAmbience() {
+    var out = amb.out, stops = amb.stops;
+    amb.out = null; amb.stops = []; amb.kind = null;
+    if (!out) { stops.forEach(function (f) { f(); }); return; }
+    var t = AC.currentTime;
+    out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t); out.gain.linearRampToValueAtTime(0.0001, t + 0.8);
+    setTimeout(function () { stops.forEach(function (f) { f(); }); out.disconnect(); }, 900);
+  }
+  function placeAmbience() {
+    var sc = currentScene(), m = world.map;
+    if (!m) return setAmbience(null);
+    var kind = (sc && sc.ambience) || m.ambience;
+    if (kind === "night" && world.light === "day") kind = "birds";
+    setAmbience(kind);
   }
   var voice = null;
   function playVoice(scene, n) {
@@ -112,7 +186,9 @@
     function at(x, y) { return (y < 0 || y >= T.length || x < 0 || x >= T[0].length) ? "^" : T[y][x]; }
     function px(x, y, col, w, h) { g.fillStyle = col; g.fillRect(x, y, w || 1, h || 1); }
     function hash2(x, y) { var v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); }
-    var BUILD = "rwdn";
+    var SN = RP.snow, LI = RP.limestone, CO = RP.concrete;
+    var ROOFS = "rtm", WALLS = "wdnMkKoEHWijuI", BUILD = "rwdntMkKmoEHWV";
+    var FRINGE = { "=": DI[2], "#": DI[2], p: CO[2], q: RP.stone[0], D: RP.laterite[2], G: RP.stone[0], L: LI[1] };
     for (var y = 0; y < T.length; y++) for (var x = 0; x < T[0].length; x++) g.drawImage(SPRITES.tile(T[y][x], x, y), x * TS, y * TS);
 
     for (var y2 = 0; y2 < T.length; y2++) for (var x2 = 0; x2 < T[0].length; x2++) {
@@ -127,15 +203,18 @@
       if (ch === "B") {
         px(X, Y, WO[0], 16, 1); px(X, Y + 1, WO[4], 16, 1); px(X, Y + 15, WO[0], 16, 1); px(X, Y + 14, WO[2], 16, 1);
       }
-      if (ch === "=" || ch === "#") {
+      // grass or snow hangs over the edges of paths, sidewalks, dirt and cliffs
+      if (FRINGE[ch]) {
         [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (d) {
-          if (GRASSY.indexOf(at(x2 + d[0], y2 + d[1])) < 0) return;
+          var n = at(x2 + d[0], y2 + d[1]), snowy = n === "s" || n === "Y";
+          if (!snowy && GRASSY.indexOf(n) < 0) return;
+          var hi = snowy ? SN[4] : GR[3], lo = snowy ? SN[3] : GR[2], tip = snowy ? SN[5] : GR[4], edge = snowy ? SN[2] : FRINGE[ch];
           for (var i = 0; i < 16; i++) {
             var len = 1 + Math.floor(hash2(X + i, Y + d[0] * 7 + d[1] * 3) * 3);
-            if (d[1] === -1) { px(X + i, Y, GR[3], 1, len); px(X + i, Y + len, DI[2]); }
-            if (d[1] === 1) { px(X + i, Y + 16 - len, GR[2], 1, len); px(X + i, Y + 16 - len, GR[4]); }
-            if (d[0] === -1) { px(X, Y + i, GR[3], len, 1); px(X + len, Y + i, DI[2]); }
-            if (d[0] === 1) { px(X + 16 - len, Y + i, GR[2], len, 1); }
+            if (d[1] === -1) { px(X + i, Y, hi, 1, len); px(X + i, Y + len, edge); }
+            if (d[1] === 1) { px(X + i, Y + 16 - len, lo, 1, len); px(X + i, Y + 16 - len, tip); }
+            if (d[0] === -1) { px(X, Y + i, hi, len, 1); px(X + len, Y + i, edge); }
+            if (d[0] === 1) { px(X + 16 - len, Y + i, lo, len, 1); }
           }
         });
       }
@@ -161,21 +240,46 @@
           for (var e = 0; e < 16; e++) { var hang = Math.floor(hash2(X + e, Y) * 3); px(X + e, Y + 15, ST[2]); if (hang) px(X + e, Y + 16, ST[1], 1, hang); }
         }
       }
-      if ("wdn".indexOf(ch) >= 0) {
-        if (at(x2, y2 - 1) === "r") { g.fillStyle = "rgba(15,8,20,0.5)"; g.fillRect(X, Y + 1, 16, 4); }
-        if ("wdn".indexOf(at(x2 - 1, y2)) < 0) { px(X, Y, WO[0], 1, 16); px(X + 1, Y, WO[5], 1, 13); }
-        if ("wdn".indexOf(at(x2 + 1, y2)) < 0) { px(X + 15, Y, WO[0], 1, 16); px(X + 13, Y, WO[1], 2, 13); }
+      // tin roofs and snowy flat roofs get the same outline and eave treatment
+      if (ch === "t" || ch === "m") {
+        var tc = ch === "m" ? CO : RP.stone;
+        if (at(x2, y2 - 1) !== ch) { px(X, Y, "#15101e", 16, 1); px(X, Y + 1, tc[5], 16, 1); }
+        if (at(x2 - 1, y2) !== ch) { px(X, Y, "#15101e", 1, 16); px(X + 1, Y, tc[5], 1, 16); }
+        if (at(x2 + 1, y2) !== ch) { px(X + 15, Y, "#15101e", 1, 16); px(X + 13, Y, tc[1], 2, 16); }
+        if (at(x2, y2 + 1) !== ch) {
+          px(X, Y + 13, tc[2], 16, 2); px(X, Y + 15, "#15101e", 16, 1);
+          if (ch === "m") for (var ic = 0; ic < 16; ic += 3) { var drip = Math.floor(hash2(X + ic, Y) * 3); if (drip) px(X + ic, Y + 16, SN[4], 1, drip); }
+        }
+      }
+      if (WALLS.indexOf(ch) >= 0 && "ijuI".indexOf(ch) < 0) {
+        if (ROOFS.indexOf(at(x2, y2 - 1)) >= 0) { g.fillStyle = "rgba(15,8,20,0.5)"; g.fillRect(X, Y + 1, 16, 4); }
+        if (WALLS.indexOf(at(x2 - 1, y2)) < 0) { px(X, Y, "#15101e", 1, 16); g.fillStyle = "rgba(255,240,210,0.18)"; g.fillRect(X + 1, Y, 1, 13); }
+        if (WALLS.indexOf(at(x2 + 1, y2)) < 0) { px(X + 15, Y, "#15101e", 1, 16); g.fillStyle = "rgba(10,6,20,0.3)"; g.fillRect(X + 13, Y, 2, 13); }
+      }
+      if (ch === "L") {
+        if (at(x2, y2 - 1) !== "L") px(X, Y + 3, RP.limestone[4], 16, 1);
+        if (at(x2, y2 + 1) !== "L") { px(X, Y + 14, RP.limestone[0], 16, 2); }
+        if (at(x2 + 1, y2) !== "L") { g.fillStyle = "rgba(10,14,24,0.3)"; g.fillRect(X + 12, Y, 4, 16); }
+      }
+      if (ch === "j") {
+        if (at(x2 - 1, y2) !== "j") px(X, Y + 2, WO[1], 2, 10);
+        if (at(x2 + 1, y2) !== "j") px(X + 14, Y + 2, WO[1], 2, 10);
+      }
+      if (ch === "g") {
+        if (at(x2 - 1, y2) !== "g") px(X, Y + 2, "#15101e", 1, 12);
+        if (at(x2 + 1, y2) !== "g") px(X + 15, Y + 2, "#15101e", 1, 12);
       }
       // shadows fall down and to the right (light is top-left)
       if (BUILD.indexOf(ch) < 0 && ch !== "^") {
         g.fillStyle = "rgba(14,22,40,0.42)";
-        if ("wdn".indexOf(at(x2, y2 - 1)) >= 0) { g.fillRect(X + 3, Y, 13, 5); g.fillRect(X + 3, Y + 5, 10, 1); }
+        if (WALLS.indexOf(at(x2, y2 - 1)) >= 0 || at(x2, y2 - 1) === "g") { g.fillRect(X + 3, Y, 13, 5); g.fillRect(X + 3, Y + 5, 10, 1); }
+        if (at(x2, y2 - 1) === "L") { g.fillRect(X, Y, 16, 4); }
         if (BUILD.indexOf(at(x2 - 1, y2)) >= 0) { var sh = at(x2 - 1, y2) === "r" ? 6 : 4; g.fillRect(X, Y + (at(x2 - 1, y2 - 1) === "r" || BUILD.indexOf(at(x2 - 1, y2 - 1)) >= 0 ? 0 : 4), sh, 16); }
-        if (BUILD.indexOf(at(x2 - 1, y2 - 1)) >= 0 && "wdn".indexOf(at(x2, y2 - 1)) < 0 && BUILD.indexOf(at(x2 - 1, y2)) < 0) g.fillRect(X, Y, 5, 5);
+        if (BUILD.indexOf(at(x2 - 1, y2 - 1)) >= 0 && WALLS.indexOf(at(x2, y2 - 1)) < 0 && BUILD.indexOf(at(x2 - 1, y2)) < 0) g.fillRect(X, Y, 5, 5);
       }
-      if (ch === "T" || ch === "b") {
+      if (ch === "T" || ch === "b" || ch === "Y" || ch === "U") {
         g.fillStyle = "rgba(12,24,34,0.4)";
-        g.beginPath(); g.ellipse(X + 11, Y + 14, ch === "T" ? 14 : 8, ch === "T" ? 5 : 3, 0, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(X + 11, Y + 14, ch === "T" || ch === "Y" ? 14 : 7, ch === "T" || ch === "Y" ? 5 : 3, 0, 0, 7); g.fill();
       }
       if (ch !== "^" && at(x2, y2 - 1) === "^") { g.fillStyle = "rgba(8,18,26,0.5)"; g.fillRect(X, Y, 16, 5); g.fillRect(X, Y + 5, 16, 2); }
       if (ch !== "^" && at(x2 - 1, y2) === "^") { g.fillStyle = "rgba(8,18,26,0.35)"; g.fillRect(X, Y, 4, 16); }
@@ -202,8 +306,9 @@
 
   // --- Actors ---
   function lookFor(id) {
-    if (id === "player") return (currentScene() && currentScene().chapter >= 5) ? "playerUS" : "player";
-    return id.replace(/\d+$/, "");
+    var base = id.replace(/\d+$/, ""), sc = currentScene();
+    if (sc && sc.chapter >= 5 && SPRITES.LOOKS[base + "US"]) return base + "US";
+    return base;
   }
   function addActor(id, x, y, dir, look) {
     world.actors[id] = { id: id, look: look || lookFor(id), lookFixed: !!look, x: x, y: y, fx: x, fy: y, t: 0, moving: false, dir: dir || "down", path: [], speed: id === "player" ? 5 : 3.6, steps: 0, done: null };
@@ -368,6 +473,7 @@
       });
     }
     if (world.weather === "rain") for (var i = 0; i < 6; i++) P.push({ k: "rain", sx: Math.random() * (W + 40), sy: -10, vx: -40, vy: 260, life: 0.8 });
+    if (world.weather === "dust" && Math.random() < dt * 14) P.push({ k: "dust", sx: -4, sy: Math.random() * H, vx: 6 + Math.random() * 8, vy: 0, life: 40, ph: Math.random() * 6 });
     if (world.weather === "snow" && Math.random() < dt * 40) P.push({ k: "snow", sx: Math.random() * W, sy: -4, vx: (Math.random() - 0.5) * 8, vy: 12 + Math.random() * 14, life: 14, ph: Math.random() * 6 });
     if (SET.fx && world.light !== "day" && world.weather !== "rain" && world.weather !== "snow") {
       var flies = 0; for (var q = 0; q < P.length; q++) if (P[q].k === "fly") flies++;
@@ -377,7 +483,11 @@
       var p = P[j]; p.life -= dt;
       if (p.k === "ember") { p.x += p.vx * dt + Math.sin(world.t * 3 + j) * 0.2; p.y += p.vy * dt; }
       else if (p.k === "fly") { p.max = Math.max(p.max, p.life); p.x += Math.sin(world.t * 0.9 + p.ph) * 6 * dt; p.y += Math.cos(world.t * 0.7 + p.ph * 2) * 4 * dt; }
-      else { p.sx += (p.vx + (p.k === "snow" ? Math.sin(world.t + p.ph) * 6 : 0)) * dt; p.sy += p.vy * dt; if (p.sy > H) p.life = 0; }
+      else {
+        p.sx += (p.vx + (p.k === "snow" ? Math.sin(world.t + p.ph) * 6 : 0)) * dt;
+        p.sy += (p.vy + (p.k === "dust" ? Math.sin(world.t * 0.8 + p.ph) * 3 : 0)) * dt;
+        if (p.sy > H || p.sx > W + 4) p.life = 0;
+      }
       if (p.life <= 0) P.splice(j, 1);
     }
   }
@@ -405,20 +515,21 @@
 
     var draw = [];
     world.objs.forEach(function (o) { draw.push({ y: o.y * TS + 15, o: o }); });
-    world.props.forEach(function (p) { draw.push({ y: (p.y + (p.kind === "plane" ? 3 : 1)) * TS, prop: p }); });
+    world.props.forEach(function (p) { var P = SPRITES.PROPS[p.kind]; draw.push({ y: (p.y + (P ? P.rows : 1)) * TS, prop: p }); });
     for (var k in world.actors) { var a = world.actors[k], p = actorPx(a); draw.push({ y: p.y + 14, a: a, p: p }); }
     draw.sort(function (m, n) { return m.y - n.y; });
     fireFrame = Math.floor(world.t * 8) % 3;
     draw.forEach(function (d) {
       if (d.prop) {
-        var pr = d.prop;
-        if (pr.kind === "plane") ctx.drawImage(SPRITES.OBJ.plane, Math.round(pr.x * TS - 6 + pr.dx) - cx, pr.y * TS - 11 - cy);
-        else if (pr.kind === "boat") ctx.drawImage(SPRITES.OBJ.boat, pr.x * TS - 2 - cx, pr.y * TS + 2 - cy + Math.round(Math.sin(world.t * 2)));
+        var pr = d.prop, P = SPRITES.PROPS[pr.kind];
+        if (P) ctx.drawImage(P.img, Math.round(pr.x * TS + P.ox + pr.dx) - cx, pr.y * TS + P.oy - cy + (P.bob ? Math.round(Math.sin(world.t * 2)) : 0));
       } else if (d.o) {
-        var o = d.o, X = o.x * TS - cx, Y = o.y * TS - cy;
-        if (o.kind === "tree") ctx.drawImage(SPRITES.OBJ.trees[(o.x * 7 + o.y * 3) % 2], X - 10, Y - 25);
-        else if (o.kind === "bamboo") ctx.drawImage(SPRITES.OBJ.bamboo, X - 1, Y + 16 - 38);
-        else if (o.kind === "fire") ctx.drawImage(SPRITES.OBJ.fire[fireFrame], X, Y + 16 - 24);
+        var o = d.o, X = o.x * TS - cx, Y = o.y * TS - cy, OB = SPRITES.OBJ;
+        if (o.kind === "tree") ctx.drawImage(OB.trees[(o.x * 7 + o.y * 3) % 2], X - 10, Y - 25);
+        else if (o.kind === "bamboo") ctx.drawImage(OB.bamboo, X - 1, Y - 22);
+        else if (o.kind === "fire") ctx.drawImage(OB.fire[fireFrame], X, Y - 8);
+        else if (o.kind === "bareTree") ctx.drawImage(OB.bareTree, X - 8, Y - 26);
+        else if (o.kind === "mailbox") ctx.drawImage(OB.mailbox, X, Y - 6);
       } else {
         var a2 = d.a, spr = SPRITES.character(a2.look), fr = actorFrame(a2);
         var ax = Math.round(d.p.x) - cx, ay = Math.round(d.p.y) - cy - 3 - (fr ? 1 : 0);
@@ -432,6 +543,7 @@
       if (p.k === "ember") { ctx.globalAlpha = Math.min(1, p.life); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), 1, 1); ctx.globalAlpha = 1; }
       else if (p.k === "rain") { ctx.fillStyle = "rgba(170,200,230,0.45)"; ctx.fillRect(Math.round(p.sx), Math.round(p.sy), 1, 4); }
       else if (p.k === "snow") { ctx.fillStyle = PAL.cream; ctx.fillRect(Math.round(p.sx), Math.round(p.sy), 1, 1); }
+      else if (p.k === "dust") { ctx.fillStyle = "rgba(240,200,150,0.55)"; ctx.fillRect(Math.round(p.sx), Math.round(p.sy), 1, 1); }
     });
 
     world.lights.forEach(function (l) {
@@ -484,7 +596,7 @@
     var L = world.light; if (L === "day") return;
     lctx.globalCompositeOperation = "source-over";
     lctx.clearRect(0, 0, W, H);
-    lctx.fillStyle = L === "night" ? "rgba(6,8,30,0.8)" : L === "dawn" ? "rgba(70,50,95,0.38)" : "rgba(46,24,78,0.5)";
+    lctx.fillStyle = L === "night" ? "rgba(6,8,30,0.8)" : L === "dawn" ? "rgba(70,50,95,0.38)" : L === "cold" ? "rgba(28,48,105,0.32)" : "rgba(46,24,78,0.5)";
     lctx.fillRect(0, 0, W, H);
     lctx.globalCompositeOperation = "destination-out";
     var flick = Math.sin(world.t * 9) * 2 + Math.sin(world.t * 23) * 1.5;
@@ -625,7 +737,8 @@
     if (!narr) {
       var f = dlgFace.getContext("2d"); f.imageSmoothingEnabled = false;
       f.clearRect(0, 0, 16, 14);
-      f.drawImage(SPRITES.character(lookFor(who)).face, 0, 0, 16, 14, 0, 0, 16, 14);
+      var onMap = world.actors[who];
+      f.drawImage(SPRITES.character(onMap ? onMap.look : lookFor(who)).face, 0, 0, 16, 14, 0, 0, 16, 14);
     }
   }
   function say(line, n) {
@@ -672,7 +785,7 @@
   var menu = null; // the menu that currently receives input
   function makeMenu(listEl, items, opts) {
     opts = opts || {};
-    var m = { el: listEl, items: items, i: 0, onBack: opts.onBack, onMove: opts.onMove };
+    var m = { el: listEl, items: items, i: 0, onBack: opts.onBack, onMove: opts.onMove, readyAt: performance.now() + (opts.wait || 0) * 1000 };
     while (m.items[m.i] && m.items[m.i].disabled) m.i++;
     m.render = function () {
       listEl.innerHTML = "";
@@ -697,7 +810,8 @@
       if (hit("up")) m.move(-1);
       if (hit("down")) m.move(1);
       for (var q = 1; q <= 3; q++) if (hit("n" + q) && m.items[q - 1] && !m.items[q - 1].disabled) { m.i = q - 1; m.select(); return; }
-      if (hit("a")) m.select();
+      // A is ignored for a moment after a menu opens, so mashing through the last line can't pick for you
+      if (hit("a")) { if (performance.now() >= m.readyAt) m.select(); }
       else if (hit("b") && m.onBack) { SFX.back(); m.onBack(); }
     };
     m.render();
@@ -726,7 +840,7 @@
     var close = function () { hide("settings"); layout(); back(); };
     menu = makeMenu($("settingsList"), [
       { label: function () { return "Choice timer: " + (SET.timer ? "On" : "Off"); }, fn: function () { SET.timer = !SET.timer; saveSettings(); } },
-      { label: function () { return "Sound: " + (SET.sound ? "On" : "Off"); }, fn: function () { SET.sound = !SET.sound; saveSettings(); } },
+      { label: function () { return "Sound: " + (SET.sound ? "On" : "Off"); }, fn: function () { SET.sound = !SET.sound; saveSettings(); refreshAmbience(); } },
       { label: function () { return "Screen shake: " + (SET.shake ? "On" : "Off"); }, fn: function () { SET.shake = !SET.shake; saveSettings(); } },
       { label: function () { return "Visual effects: " + (SET.fx ? "On" : "Off"); }, fn: function () { SET.fx = !SET.fx; saveSettings(); document.body.classList.toggle("nofx", !SET.fx); } },
       { label: function () { return "Touch buttons: " + ({ auto: "Auto", on: "On", off: "Off" })[SET.touch]; }, fn: function () { SET.touch = ({ auto: "on", on: "off", off: "auto" })[SET.touch]; saveSettings(); layout(); } },
@@ -758,6 +872,7 @@
     loadMap(START_MAP());
     var sc = SCENES[START];
     placeCast(sc.cast); world.light = sc.time || world.map.light; world.weather = sc.weather || world.map.weather || "none";
+    placeAmbience();
     world.cam.mode = "fixed"; world.cam.pan = null; world.cam.x = 0; world.cam.y = 40; world.fade = 0;
     titlePanDir = 1;
     titleState = "press"; menu = null;
@@ -817,7 +932,7 @@
       { label: "Play again", fn: newGame },
       { label: "What really happened", fn: openHist },
       { label: "Title screen", fn: toTitle }
-    ]);
+    ], { wait: 1 });
     menu = endMenu;
   }
   function showTBC(sc) {
@@ -831,7 +946,7 @@
     endMenu = makeMenu($("endList"), [
       { label: "Play again", fn: newGame },
       { label: "Title screen", fn: toTitle }
-    ]);
+    ], { wait: 1 });
     menu = endMenu;
   }
   function buildStatic() {
@@ -864,7 +979,11 @@
   function placeCast(cast) {
     world.actors = {};
     if (!cast) return;
-    Object.keys(cast).forEach(function (k) { var c = cast[k]; addActor(k, c[0], c[1], c[2], c[3]); });
+    Object.keys(cast).forEach(function (k) {
+      var c = cast[k];
+      if (c[4] && !cond(c[4])) return; // e.g. Uncle Tou only shows up if he made it across
+      addActor(k, c[0], c[1], c[2], c[3]);
+    });
   }
 
   async function runScene(id, run) {
@@ -887,6 +1006,7 @@
     for (var k in world.actors) if (!world.actors[k].lookFixed) world.actors[k].look = lookFor(k);
     world.light = sc.time || world.map.light || "day";
     world.weather = sc.weather || world.map.weather || "none";
+    placeAmbience();
 
     var cardKey = sc.chapter + "|" + sc.map + "|" + sc.when;
     if (cardKey !== lastCard && !sc.ending) { lastCard = cardKey; showCard(sc); }
@@ -922,7 +1042,7 @@
     c.cursor = Math.max(c.cursor, to);
   }
 
-  var NAME_FIX = { "grandmother": "grandma", "uncle tou": "tou", "you": "player", "the player": "player", "mai": "mother" };
+  var NAME_FIX = { "grandmother": "grandma", "uncle tou": "tou", "you": "player", "the player": "player" };
   function who(name) { name = name.trim().toLowerCase(); return NAME_FIX[name] || name.replace(/\s+/g, ""); }
 
   function exec(step, c) {
@@ -943,9 +1063,10 @@
     if (/^crowd leaves$/i.test(s)) { Object.keys(world.actors).forEach(function (k) { if (/^crowd/.test(k)) delete world.actors[k]; }); return Promise.resolve(); }
     if ((m = /^weather (\w+)$/i.exec(s))) { world.weather = m[1].toLowerCase(); return Promise.resolve(); }
     if ((m = /^light (\w+)$/i.exec(s))) { world.light = m[1].toLowerCase(); return Promise.resolve(); }
-    if ((m = /^([\w ]+?) (?:walks|walk|runs|run) to (\d+)\s*,\s*(\d+)$/i.exec(s))) {
+    if ((m = /^([\w ]+?) (walks|walk|runs|run) to (\d+)\s*,\s*(\d+)$/i.exec(s))) {
       var a = world.actors[who(m[1])]; if (!a) return warn(s);
-      return walkTo(a, +m[2], +m[3]);
+      a.speed = /run/i.test(m[2]) ? 5.5 : a.id === "player" ? 5 : 3.6;
+      return walkTo(a, +m[3], +m[4]);
     }
     if ((m = /^([\w ]+?) (?:walks|walk|runs|run) (up|down|left|right) (\d+)$/i.exec(s))) {
       var b = world.actors[who(m[1])]; if (!b) return warn(s);
@@ -968,15 +1089,15 @@
   function warn(s) { console.warn("Story step not understood:", s); return Promise.resolve(); }
 
   // --- Title cards ---
-  var cardTimer = null;
+  var cardTimer = null, cardHide = null;
   function showCard(sc) {
     $("cardChap").textContent = "Chapter " + sc.chapter + " · " + CHAPTERS[sc.chapter];
     $("cardWhere").textContent = sc.where;
     $("cardWhen").textContent = sc.when;
     $("cardTopic").innerHTML = sc.topic ? '<span class="chip t-' + sc.topic.split(" ")[0] + '">' + esc(sc.topic) + "</span>" : "";
     var c = $("card"); c.hidden = false; c.classList.remove("out"); void c.offsetWidth; c.classList.add("in");
-    clearTimeout(cardTimer);
-    cardTimer = setTimeout(function () { c.classList.add("out"); setTimeout(function () { c.hidden = true; }, 500); }, 3800);
+    clearTimeout(cardTimer); clearTimeout(cardHide);
+    cardTimer = setTimeout(function () { c.classList.add("out"); cardHide = setTimeout(function () { c.hidden = true; }, 500); }, 3800);
   }
 
   // --- Free walk ---
@@ -1050,7 +1171,7 @@
       if (def < 0) def = sc.choices.findIndex(function (c) { return !(c.needs && !S.flags[c.needs]); });
       choiceState = { t: 0, dur: 15, def: def, pick: pick, sc: sc };
       $("choiceTimer").hidden = !SET.timer;
-      gameMenu = makeMenu($("choiceList"), items);
+      gameMenu = makeMenu($("choiceList"), items, { wait: 0.4 });
       menu = gameMenu;
     });
   }

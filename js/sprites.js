@@ -128,18 +128,28 @@ var SPRITES = (function () {
     soldier:   { style: "cap", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.olive1, topS: PAL.olive0, accent: PAL.red1, bottom: PAL.olive0, feet: PAL.ink, wrap: PAL.olive1, wrapHi: PAL.olive0, acc: ["rifle"], carrier: PAL.earth1 },
     boatman:   { style: "hat", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: PAL.water1, topS: PAL.water0, accent: PAL.water2, bottom: PAL.earth1, feet: PAL.skin2, hat: PAL.earth4, hatS: PAL.earth3 },
     fighter:   { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: PAL.olive0, topS: PAL.ink2, accent: PAL.earth2, bottom: PAL.ink2, feet: PAL.earth1, acc: ["rifle"], carrier: PAL.earth1 },
-    official:  { style: "short", hair: PAL.earth1, hairHi: PAL.earth2, skin: PAL.skin5, top: PAL.cream, topS: PAL.cream2, accent: PAL.water2, bottom: PAL.grey1, feet: PAL.grey0 },
+    worker:    { style: "short", hair: PAL.earth1, hairHi: PAL.earth2, skin: PAL.skin4, top: "#7fb2d4", topS: "#4f86ad", accent: PAL.cream, bottom: PAL.tan, feet: PAL.grey0 },
     teacher:   { style: "short", hair: PAL.earth2, hairHi: PAL.earth3, skin: PAL.skin5, top: PAL.tan, topS: PAL.earth2, accent: PAL.red0, bottom: PAL.grey0, feet: PAL.ink, acc: ["tie"] },
     dakota:    { style: "braids", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: PAL.teal, topS: "#1f6662", accent: PAL.gold, bottom: PAL.indigo1, feet: PAL.earth1, skirt: true },
     cousin:    { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.denim, topS: "#2a4470", accent: PAL.cream, bottom: PAL.ink2, feet: PAL.grey0 },
-    organizer: { style: "bun", hair: PAL.grey2, hairHi: PAL.grey3, skin: PAL.skin4, top: PAL.red0, topS: "#4e1016", accent: PAL.gold, bottom: PAL.grey0, feet: PAL.ink },
     villager:  { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: "#2a2433", topS: PAL.ink, accent: PAL.green3, bottom: PAL.ink2, feet: PAL.earth1 },
     villagerB: { style: "bun", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.indigo1, topS: PAL.indigo0, accent: PAL.red2, bottom: PAL.ink2, feet: PAL.earth1, skirt: true },
     villagerC: { style: "wrap", hair: PAL.grey2, hairHi: PAL.grey3, skin: PAL.skin2, top: PAL.ink2, topS: PAL.ink, accent: PAL.pink, bottom: PAL.indigo0, feet: PAL.earth1, skirt: true, wrap: PAL.indigo0, wrapHi: PAL.red1 },
     villagerD: { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.cream2, topS: PAL.tan, accent: PAL.indigo2, bottom: PAL.indigo1, feet: PAL.earth1 },
-    boy:       { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.cream2, topS: PAL.tan, accent: PAL.red2, bottom: PAL.ink2, feet: PAL.skin3 },
-    farmer:    { style: "hat", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: PAL.indigo0, topS: PAL.ink, accent: PAL.indigo2, bottom: PAL.earth1, feet: PAL.skin2, hat: PAL.earth4, hatS: PAL.earth3 },
     police:    { style: "cap", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.tan, topS: PAL.earth2, accent: PAL.red1, bottom: PAL.earth1, feet: PAL.ink, wrap: PAL.tan, wrapHi: PAL.earth1 },
+    playerAdult: { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.red0, topS: "#4e1016", accent: PAL.gold, bottom: PAL.grey0, feet: PAL.ink },
+    fatherUS:  { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: "#5a4636", topS: "#3f3126", accent: PAL.cream2, bottom: PAL.grey0, feet: PAL.ink },
+    motherUS:  { style: "bun", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: "#2b6e5e", topS: "#1d4d42", accent: PAL.pink, bottom: PAL.ink2, feet: PAL.ink, skirt: true },
+    touUS:     { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin2, top: "#3c4f6e", topS: "#283650", accent: PAL.cream2, bottom: PAL.ink2, feet: PAL.ink },
+    fatherOld: { style: "short", hair: PAL.grey2, hairHi: PAL.grey3, skin: PAL.skin2, top: "#5a4636", topS: "#3f3126", accent: PAL.cream2, bottom: PAL.grey0, feet: PAL.ink },
+    motherOld: { style: "bun", hair: PAL.grey2, hairHi: PAL.grey3, skin: PAL.skin3, top: "#2b6e5e", topS: "#1d4d42", accent: PAL.pink, bottom: PAL.ink2, feet: PAL.ink, skirt: true },
+    mai:       { style: "bun", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.pink, topS: "#a8456f", accent: PAL.cream, bottom: PAL.indigo1, feet: PAL.ink, small: true },
+    kid:       { style: "short", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.gold, topS: "#b48c2c", accent: PAL.red1, bottom: PAL.denim, feet: PAL.ink, small: true },
+    kidB:      { style: "bun", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.teal, topS: "#1f6662", accent: PAL.cream, bottom: PAL.denim, feet: PAL.ink, small: true },
+    studentA:  { style: "short", hair: PAL.earth1, hairHi: PAL.earth2, skin: PAL.skin5, top: PAL.teal, topS: "#1f6662", accent: PAL.cream, bottom: PAL.denim, feet: PAL.grey0 },
+    studentB:  { style: "bun", hair: "#1c1726", hairHi: "#3a3350", skin: PAL.skin3, top: PAL.pink, topS: "#a8456f", accent: PAL.cream, bottom: PAL.denim, feet: PAL.grey0 },
+    studentC:  { style: "curly", hair: "#16121c", hairHi: "#2e2838", skin: PAL.skin1, top: PAL.gold, topS: "#b48c2c", accent: PAL.red1, bottom: PAL.denim, feet: PAL.cream },
+    studentD:  { style: "short", hair: "#c9a24f", hairHi: "#e3c57a", skin: PAL.skin5, top: PAL.red1, topS: PAL.red0, accent: PAL.ink, bottom: PAL.ink2, feet: PAL.grey0 },
     marcus:    { style: "curly", hair: "#16121c", hairHi: "#2e2838", skin: PAL.skin1, top: PAL.red1, topS: PAL.red0, accent: PAL.cream, bottom: PAL.denim, feet: PAL.cream }
   };
 
@@ -171,13 +181,14 @@ var SPRITES = (function () {
     } else {
       rows = top.concat(body.legs[frame]);
     }
-    var g = [];
-    for (var y = 0; y < 16; y++) g.push((y >= 9 ? rows[y - 9] : E).split(""));
+    var g = [], lift = 0;
+    if (L.small) { rows = [rows[0], rows[1], rows[2], rows[5], rows[6]]; lift = 2; }
+    for (var y = 0; y < 16; y++) g.push((y >= 9 + lift ? rows[y - 9 - lift] : E).split(""));
     // no collar trim from the back
-    if (dir === "up") for (var y2 = 9; y2 < 12; y2++) g[y2] = g[y2].map(function (c) { return c === "a" ? "t" : c; });
-    for (var hy = 0; hy < head.length; hy++) {
+    if (dir === "up") for (var y2 = 9 + lift; y2 < 12 + lift; y2++) g[y2] = g[y2].map(function (c) { return c === "a" ? "t" : c; });
+    for (var hy = 0; hy < head.length && hy + lift < 16; hy++) {
       var hr = head[hy];
-      for (var x = 0; x < 16; x++) if (hr[x] && hr[x] !== ".") g[hy][x] = hr[x];
+      for (var x = 0; x < 16; x++) if (hr[x] && hr[x] !== ".") g[hy + lift][x] = hr[x];
     }
     (L.acc || []).forEach(function (name) {
       var a = ACC[name][dir] || ACC[name][d];
@@ -225,7 +236,14 @@ var SPRITES = (function () {
     water: ["#0c1a36", "#132c54", "#1d4675", "#2b6797", "#5596bf", "#a2d0e4"],
     straw: ["#38211f", "#5b3b28", "#835c33", "#ab8346", "#cfa95f", "#ecd28a"],
     wood:  ["#24171b", "#3c2623", "#5a3a2c", "#7d5338", "#a06f45", "#c4925c"],
-    stone: ["#242233", "#3d3c52", "#5d5e76", "#8889a0", "#b8bac9", "#e0e1e8"]
+    stone: ["#242233", "#3d3c52", "#5d5e76", "#8889a0", "#b8bac9", "#e0e1e8"],
+    snow:  ["#3a4766", "#5b6d93", "#8ea2c3", "#c2d0e5", "#e5edf7", "#ffffff"],
+    brick: ["#2c1416", "#4c1e1c", "#703029", "#954332", "#b85f45", "#d68767"],
+    concrete: ["#28293a", "#454756", "#696c7c", "#9194a3", "#bbbec9", "#e0e2ea"],
+    limestone: ["#3b3631", "#5c544a", "#807563", "#a69981", "#c9bca1", "#e6dbc1"],
+    laterite: ["#3a1d16", "#5c2e1f", "#82432a", "#a65d38", "#c67b50", "#e0a072"],
+    floor: ["#3b3830", "#5b574c", "#827c69", "#aaa38e", "#cec7b0", "#ebe5d0"],
+    paint: ["#28362f", "#405348", "#5e7566", "#829b89", "#a9c0ac", "#cfe0cd"]
   };
   function rng(seed) { var s = seed >>> 0 || 1; return function () { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 10000) / 10000; }; }
   function px(c, x, y, col, w, h) { c.fillStyle = col; c.fillRect(x, y, w || 1, h || 1); }
@@ -394,7 +412,176 @@ var SPRITES = (function () {
     px(c, 0, 0, w[1], 16, 2); px(c, 0, 14, w[1], 16, 2);
   };
 
+  // --- winter city ---
+  TILE_DRAW.s = function (c, r, ox, oy) {
+    var S = RAMPS.snow;
+    patch(c, ox, oy, S, 3, 4, 34, 0.15);
+    for (var i = 0; i < 4; i++) px(c, (r() * 15) | 0, (r() * 15) | 0, S[2], 2, 1);
+    for (var j = 0; j < 3; j++) px(c, (r() * 16) | 0, (r() * 16) | 0, S[5]);
+  };
+  TILE_DRAW.p = function (c, r, ox, oy) {
+    var K = RAMPS.concrete;
+    patch(c, ox, oy, K, 3, 4, 30, 0);
+    px(c, 0, 0, K[2], 16, 1); px(c, 0, 0, K[2], 1, 16);
+    if (r() < 0.3) { var cx = 3 + ((r() * 9) | 0); px(c, cx, 4, K[2]); px(c, cx + 1, 5, K[2]); px(c, cx + 1, 6, K[2]); }
+    for (var i = 0; i < 5; i++) px(c, (r() * 16) | 0, (r() * 16) | 0, RAMPS.snow[4]);
+  };
+  TILE_DRAW.q = function (c, r, ox, oy) {
+    patch(c, ox, oy, RAMPS.stone, 0, 1, 26, 0.1);
+    var ty = (oy / 16) % 2 === 0 ? 4 : 10;
+    for (var x = 0; x < 16; x++) { if (r() < 0.7) px(c, x, ty, RAMPS.snow[1]); if (r() < 0.5) px(c, x, ty + 1, RAMPS.snow[2]); }
+    for (var i = 0; i < 4; i++) px(c, (r() * 16) | 0, (r() * 16) | 0, RAMPS.snow[3]);
+  };
+  TILE_DRAW.C = TILE_DRAW.q;
+  TILE_DRAW.k = function (c, r) {
+    var B = RAMPS.brick;
+    px(c, 0, 0, B[1], 16, 16);
+    for (var y = 0; y < 13; y += 4) for (var x = (y / 4) % 2 ? -4 : 0; x < 16; x += 8) {
+      px(c, x + 1, y + 1, r() < 0.2 ? B[2] : B[3], 7, 3); px(c, x + 1, y + 1, B[4], 7, 1);
+    }
+    px(c, 0, 13, RAMPS.concrete[2], 16, 3); px(c, 0, 13, RAMPS.concrete[3], 16, 1);
+  };
+  TILE_DRAW.K = function (c, r) {
+    TILE_DRAW.k(c, r);
+    var K = RAMPS.concrete;
+    px(c, 3, 2, K[5], 10, 10); px(c, 4, 3, "#f2c35c", 8, 8); px(c, 4, 3, "#fbe3a0", 3, 3);
+    px(c, 4, 3, "#c46b4e", 2, 8); px(c, 10, 3, "#c46b4e", 2, 8); px(c, 8, 3, K[4], 1, 8); px(c, 4, 7, K[4], 8, 1);
+    px(c, 2, 12, K[4], 12, 1);
+  };
+  TILE_DRAW.m = function (c, r, ox, oy) {
+    patch(c, ox, oy, RAMPS.snow, 3, 4, 20, 0.2);
+    for (var i = 0; i < 3; i++) px(c, (r() * 14) | 0, (r() * 14) | 0, RAMPS.snow[2], 2, 1);
+  };
+  TILE_DRAW.o = function (c) {
+    var K = RAMPS.concrete;
+    px(c, 0, 0, K[2], 16, 16);
+    px(c, 3, 1, K[4], 10, 15); px(c, 4, 2, "#5a2c2a", 8, 14); px(c, 4, 2, "#7a3d33", 8, 1);
+    px(c, 6, 4, "#9cc2d8", 4, 3); px(c, 10, 9, RAMPS.straw[4], 1, 2);
+    px(c, 2, 15, K[5], 12, 1);
+  };
+  // --- Paris ---
+  TILE_DRAW.E = function (c, r) {
+    var L = RAMPS.limestone;
+    px(c, 0, 0, L[3], 16, 16);
+    for (var y = 0; y < 16; y += 5) { px(c, 0, y, L[2], 16, 1); for (var x = (y / 5) % 2 ? 4 : 0; x < 16; x += 8) px(c, x, y, L[2], 1, 5); }
+    for (var i = 0; i < 6; i++) px(c, (r() * 16) | 0, (r() * 16) | 0, L[4]);
+    px(c, 0, 14, L[1], 16, 2);
+  };
+  TILE_DRAW.H = function (c, r) {
+    TILE_DRAW.E(c, r);
+    px(c, 5, 2, "#2b3550", 6, 10); px(c, 6, 3, "#9cc2d8", 4, 8); px(c, 8, 3, RAMPS.limestone[4], 1, 8);
+    px(c, 2, 2, "#3a5f8f", 3, 10); px(c, 11, 2, "#3a5f8f", 3, 10);
+    for (var y = 3; y < 12; y += 2) { px(c, 2, y, "#2a4570", 3, 1); px(c, 11, y, "#2a4570", 3, 1); }
+    px(c, 1, 12, RAMPS.limestone[4], 14, 1); px(c, 3, 13, "#b52a2a", 10, 1);
+    px(c, 4, 12, "#5ea94c", 2, 1); px(c, 9, 12, "#e0609a", 2, 1);
+  };
+  TILE_DRAW.G = function (c) {
+    var K = RAMPS.stone;
+    px(c, 0, 0, K[1], 16, 16);
+    for (var y = 0; y < 16; y += 4) for (var x = (y / 4) % 2 ? 2 : 0; x < 16; x += 4) { px(c, x, y, K[3], 3, 3); px(c, x, y, K[4], 2, 1); }
+  };
+  // --- Fort Snelling ---
+  TILE_DRAW.W = function (c, r) {
+    var L = RAMPS.limestone;
+    px(c, 0, 0, L[1], 16, 16);
+    for (var y = 0; y < 16; y += 4) for (var x = (y / 4) % 2 ? -4 : 0; x < 16; x += 8) {
+      px(c, x + 1, y + 1, r() < 0.25 ? L[2] : L[3], 7, 3); px(c, x + 1, y + 1, L[4], 7, 1);
+    }
+  };
+  TILE_DRAW.V = function (c) {
+    var L = RAMPS.limestone;
+    px(c, 0, 0, L[4], 16, 16);
+    for (var x = 0; x < 16; x += 8) px(c, x, 0, L[3], 1, 10);
+    px(c, 0, 10, L[2], 16, 6);
+    for (var x2 = 1; x2 < 16; x2 += 6) { px(c, x2, 8, L[3], 4, 3); px(c, x2, 8, L[5], 4, 1); }
+  };
+  TILE_DRAW.L = function (c, r) {
+    var L = RAMPS.limestone;
+    px(c, 0, 0, L[2], 16, 16);
+    for (var x = 0; x < 16; x += 3 + ((r() * 2) | 0)) {
+      var top = (r() * 4) | 0, len = 6 + ((r() * 9) | 0);
+      px(c, x, top, L[0], 1, len); px(c, x + 1, top, L[3], 1, len - 2);
+    }
+    for (var j = 0; j < 4; j++) px(c, (r() * 14) | 0, (r() * 14) | 0, L[4], 2, 1);
+    for (var k = 0; k < 3; k++) px(c, (r() * 14) | 0, (r() * 16) | 0, L[1], 3, 1);
+  };
+  // --- Ban Vinai ---
+  TILE_DRAW.D = function (c, r, ox, oy) {
+    var L = RAMPS.laterite;
+    patch(c, ox, oy, L, 3, 4, 30, 0);
+    for (var i = 0; i < 6; i++) px(c, (r() * 15) | 0, (r() * 15) | 0, L[2]);
+    for (var j = 0; j < 2; j++) { var sx = (r() * 14) | 0, sy = (r() * 14) | 0; px(c, sx + 1, sy + 1, L[1], 2, 1); px(c, sx, sy, RAMPS.stone[3], 2, 1); }
+    if (r() < 0.15) { var fx = 1 + ((r() * 13) | 0), fy = 1 + ((r() * 13) | 0); px(c, fx, fy, RAMPS.grass[3]); px(c, fx + 1, fy - 1, RAMPS.grass[4]); }
+  };
+  TILE_DRAW.A = TILE_DRAW.D;
+  TILE_DRAW.J = TILE_DRAW.D;
+  TILE_DRAW.M = function (c) {
+    var S = RAMPS.straw;
+    px(c, 0, 0, S[3], 16, 16);
+    for (var y = 0; y < 14; y += 2) for (var x = (y / 2) % 2 ? 0 : 2; x < 16; x += 4) { px(c, x, y, S[4], 2, 1); px(c, x + 2, y + 1, S[2], 2, 1); }
+    px(c, 0, 14, S[1], 16, 2);
+  };
+  // --- classroom ---
+  TILE_DRAW.y = function (c, r, ox, oy) {
+    var F = RAMPS.floor;
+    for (var y = 0; y < 16; y += 8) for (var x = 0; x < 16; x += 8) px(c, x, y, ((ox + x) / 8 + (oy + y) / 8) % 2 ? F[3] : F[4], 8, 8);
+    for (var i = 0; i < 6; i++) px(c, (r() * 16) | 0, (r() * 16) | 0, F[2]);
+  };
+  TILE_DRAW.i = function (c) {
+    var P = RAMPS.paint;
+    px(c, 0, 0, P[3], 16, 16);
+    for (var y = 0; y < 13; y += 4) { px(c, 0, y, P[2], 16, 1); for (var x = (y / 4) % 2 ? 4 : 0; x < 16; x += 8) px(c, x, y, P[2], 1, 4); }
+    px(c, 0, 13, RAMPS.wood[2], 16, 3); px(c, 0, 13, RAMPS.wood[4], 16, 1);
+  };
+  TILE_DRAW.I = function (c, r) {
+    TILE_DRAW.i(c, r);
+    px(c, 4, 2, "#15101e", 8, 8); px(c, 5, 3, "#f3ecd9", 6, 6); px(c, 7, 4, "#15101e", 1, 3); px(c, 8, 6, "#15101e", 2, 1);
+  };
+  TILE_DRAW.j = function (c, r) {
+    TILE_DRAW.i(c, r);
+    px(c, 0, 2, RAMPS.wood[3], 16, 10); px(c, 0, 3, "#2f4a3c", 16, 8);
+    for (var i = 0; i < 3; i++) px(c, (r() * 10) | 0, 4 + ((r() * 5) | 0), "#d9dfd5", 3 + ((r() * 4) | 0), 1);
+    px(c, 0, 11, RAMPS.wood[4], 16, 1); px(c, (r() * 12) | 0, 11, "#f3ecd9", 2, 1);
+  };
+  TILE_DRAW.u = function (c, r) {
+    TILE_DRAW.i(c, r);
+    px(c, 1, 1, RAMPS.wood[3], 14, 11); px(c, 2, 2, "#9fd0ea", 12, 9); px(c, 2, 2, "#d8efff", 3, 2);
+    px(c, 2, 8, "#c98a3a", 12, 3); px(c, 4, 7, "#e0a04a", 3, 2); px(c, 10, 6, "#b5562e", 3, 3);
+    px(c, 7, 2, RAMPS.wood[3], 2, 9);
+  };
+  TILE_DRAW.c = function (c, r, ox, oy) {
+    TILE_DRAW.y(c, r, ox, oy);
+    var W = RAMPS.wood;
+    px(c, 3, 13, RAMPS.floor[1], 12, 2);
+    px(c, 1, 3, W[0], 14, 10); px(c, 2, 4, W[4], 12, 8); px(c, 2, 4, W[5], 12, 1); px(c, 2, 11, W[2], 12, 1);
+    if (r() < 0.6) { px(c, 4, 6, "#f3ecd9", 4, 3); px(c, 5, 7, "#9a9cab", 2, 1); }
+    if (r() < 0.5) px(c, 9, 6, r() < 0.5 ? "#34449a" : "#b52a2a", 3, 4);
+  };
+  TILE_DRAW.h = function (c, r, ox, oy) {
+    TILE_DRAW.y(c, r, ox, oy);
+    px(c, 3, 6, RAMPS.concrete[1], 10, 8); px(c, 4, 7, "#b4553d", 8, 6); px(c, 4, 7, "#cf7357", 8, 1); px(c, 3, 13, RAMPS.concrete[0], 10, 2);
+  };
+  TILE_DRAW.g = function (c, r, ox, oy) {
+    TILE_DRAW.y(c, r, ox, oy);
+    var W = RAMPS.wood;
+    px(c, 0, 2, W[0], 16, 12); px(c, 0, 3, W[3], 16, 10); px(c, 0, 3, W[4], 16, 1); px(c, 0, 12, W[1], 16, 1);
+    if ((ox / 16) % 3 === 0) { px(c, 4, 5, "#f3ecd9", 6, 5); px(c, 5, 6, "#9a9cab", 4, 1); px(c, 5, 8, "#9a9cab", 3, 1); }
+    else if ((ox / 16) % 3 === 1) { px(c, 6, 6, "#b52a2a", 3, 3); px(c, 7, 5, "#5ea94c", 1, 1); }
+    else { px(c, 3, 5, "#34449a", 8, 3); px(c, 4, 8, "#e0609a", 7, 2); }
+  };
+  TILE_DRAW.z = function (c, r) {
+    var W = RAMPS.wood, cols = ["#b52a2a", "#34449a", "#5ea94c", "#f0c24a", "#e0609a", "#cfc2a4"];
+    px(c, 0, 0, W[1], 16, 16); px(c, 1, 1, W[0], 14, 14);
+    for (var y = 2; y < 15; y += 5) {
+      for (var x = 2; x < 14; x += 2) { var h = 3 + ((r() * 2) | 0); px(c, x, y + 4 - h, cols[(r() * cols.length) | 0], 2, h); }
+      px(c, 1, y + 4, W[3], 14, 1);
+    }
+  };
+  TILE_DRAW.X = function (c) { px(c, 0, 0, "#1b1a26", 16, 16); px(c, 0, 0, "#2c2b3a", 16, 2); };
+
   ["T", "b", "F"].forEach(function (k) { TILE_DRAW[k] = function (c, r, ox, oy) { grass(c, r, ox, oy); }; });
+  TILE_DRAW.Y = TILE_DRAW.s;
+  TILE_DRAW.U = TILE_DRAW.p;
 
   function tile(key, x, y) {
     var c = document.createElement("canvas"); c.width = 16; c.height = 16;
@@ -484,7 +671,98 @@ var SPRITES = (function () {
     px(g, 8, 6, w[1], 36, 4); [14, 26, 38].forEach(function (x) { px(g, x, 5, w[3], 2, 6); });
     return c;
   }
-  var OBJ = { trees: [tree(0), tree(1)], bamboo: bamboo(), fire: [firepit(0), firepit(1), firepit(2)], plane: plane(), boat: boat() };
+  function canvas(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+  function line(g, x0, y0, x1, y1, col) {
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (;;) { px(g, x0, y0, col); if (x0 === x1 && y0 === y1) break; var e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+  }
+  // winter tree: bare branches with snow resting on top
+  function bareTree() {
+    var c = canvas(32, 42), g = c.getContext("2d"), W = RAMPS.wood, S = RAMPS.snow;
+    px(g, 14, 24, W[0], 5, 18); px(g, 15, 24, W[2], 2, 18); px(g, 12, 40, W[0], 3, 2); px(g, 18, 40, W[0], 3, 2);
+    var limbs = [[16, 26, 5, 12], [16, 24, 27, 10], [16, 22, 15, 3], [9, 17, 4, 7], [9, 17, 12, 6], [24, 15, 29, 6], [24, 15, 21, 5], [15, 9, 11, 2], [15, 9, 19, 1], [6, 12, 2, 6]];
+    limbs.forEach(function (l) { line(g, l[0], l[1], l[2], l[3], W[1]); line(g, l[0] + 1, l[1], l[2] + 1, l[3], W[0]); });
+    [[4, 7], [12, 6], [27, 10], [29, 6], [21, 5], [11, 2], [19, 1], [2, 6], [15, 3], [5, 12]].forEach(function (p) { px(g, p[0] - 1, p[1] - 1, S[4], 3, 1); px(g, p[0], p[1] - 2, S[5]); });
+    return c;
+  }
+  function mailbox() {
+    var c = canvas(16, 22), g = c.getContext("2d"), o = "#15101e";
+    px(g, 7, 10, o, 3, 12); px(g, 8, 10, RAMPS.wood[3], 1, 12);
+    px(g, 3, 3, o, 11, 8); px(g, 4, 4, "#3a5f8f", 9, 6); px(g, 4, 4, "#5f86b8", 9, 1); px(g, 4, 3, RAMPS.snow[4], 9, 1);
+    px(g, 13, 2, o, 2, 5); px(g, 13, 2, "#b52a2a", 1, 3);
+    return c;
+  }
+  function car(snowy) {
+    var c = canvas(36, 22), g = c.getContext("2d"), o = "#15101e", S = RAMPS.snow;
+    g.fillStyle = "rgba(10,14,24,0.35)"; g.fillRect(4, 17, 31, 4);
+    px(g, 6, 1, o, 6, 3); px(g, 24, 1, o, 6, 3); px(g, 6, 17, o, 6, 3); px(g, 24, 17, o, 6, 3);
+    px(g, 2, 3, o, 32, 15); px(g, 3, 4, "#7a3b2e", 30, 13); px(g, 3, 4, "#9a5142", 30, 1); px(g, 3, 15, "#4e231b", 30, 2);
+    px(g, 8, 5, "#24324a", 4, 11); px(g, 22, 5, "#24324a", 5, 11); px(g, 23, 6, "#5b7aa8", 1, 4);
+    if (snowy) { px(g, 12, 5, S[4], 10, 11); px(g, 12, 5, S[5], 10, 1); px(g, 13, 14, S[3], 8, 2); px(g, 28, 6, S[3], 4, 4); px(g, 3, 7, S[3], 4, 3); }
+    else { px(g, 12, 5, "#8a4536", 10, 11); px(g, 12, 5, "#a95a49", 10, 1); px(g, 13, 14, "#6a3027", 8, 1); }
+    px(g, 1, 6, "#c9ccd6", 1, 9); px(g, 34, 6, "#c9ccd6", 1, 9); px(g, 33, 5, "#f8e08e", 1, 2); px(g, 33, 14, "#f8e08e", 1, 2);
+    return c;
+  }
+  function tank() {
+    var c = canvas(32, 42), g = c.getContext("2d"), o = "#15101e", K = RAMPS.concrete;
+    g.fillStyle = "rgba(20,10,10,0.3)"; g.fillRect(8, 34, 24, 5);
+    px(g, 3, 12, o, 26, 24);
+    for (var x = 4; x < 28; x++) { var t = (x - 4) / 24; px(g, x, 13, t < 0.15 ? K[4] : t < 0.6 ? K[3] : t < 0.85 ? K[2] : K[1], 1, 22); }
+    px(g, 4, 20, K[1], 24, 1); px(g, 4, 28, K[1], 24, 1);
+    px(g, 3, 7, o, 26, 7); px(g, 4, 8, K[4], 24, 5); px(g, 7, 9, "#1d3a4c", 18, 3); px(g, 9, 9, "#4f7c86", 6, 1);
+    px(g, 14, 32, o, 4, 3); px(g, 15, 35, "#5596bf", 1, 3);
+    px(g, 8, 38, "#2b6797", 14, 2); px(g, 10, 38, "#5596bf", 6, 1);
+    px(g, 24, 32, o, 6, 7); px(g, 25, 33, "#b52a2a", 4, 5); px(g, 25, 33, "#e2553e", 4, 1);
+    return c;
+  }
+  // a story cloth on a bamboo frame: trim, a river, and tiny people walking toward it
+  function storycloth() {
+    var c = canvas(22, 26), g = c.getContext("2d"), o = "#15101e", W = RAMPS.wood;
+    px(g, 1, 2, W[1], 2, 24); px(g, 19, 2, W[1], 2, 24); px(g, 1, 2, W[3], 20, 2);
+    px(g, 3, 4, o, 16, 16); px(g, 4, 5, "#232c6b", 14, 14);
+    for (var x = 4; x < 18; x += 2) { px(g, x, 5, "#b52a2a"); px(g, x + 1, 5, "#f3ecd9"); px(g, x, 18, "#f3ecd9"); px(g, x + 1, 18, "#b52a2a"); }
+    px(g, 5, 7, "#3d8a4a", 12, 1);
+    px(g, 13, 8, "#5ea94c", 2, 3); px(g, 15, 9, "#5ea94c", 2, 2);
+    [[6, 11], [8, 10], [10, 11]].forEach(function (p) { px(g, p[0], p[1], "#f3ecd9", 1, 2); px(g, p[0], p[1] - 1, "#e2553e"); });
+    px(g, 5, 14, "#3a7fb3", 12, 2); px(g, 7, 14, "#86c2e2", 3, 1);
+    px(g, 12, 13, "#f3ecd9", 1, 1);
+    return c;
+  }
+  // 3x5 letters for the school sign
+  var MINI = { S: ["###", "#..", "###", "..#", "###"], C: ["###", "#..", "#..", "#..", "###"], H: ["#.#", "#.#", "###", "#.#", "#.#"], O: ["###", "#.#", "#.#", "#.#", "###"], L: ["#..", "#..", "#..", "#..", "###"] };
+  function schoolsign() {
+    var c = canvas(32, 11), g = c.getContext("2d"), o = "#15101e";
+    px(g, 0, 0, o, 32, 11); px(g, 1, 1, "#34449a", 30, 9); px(g, 1, 1, "#5a6fd0", 30, 1);
+    "SCHOOL".split("").forEach(function (ch, i) {
+      MINI[ch].forEach(function (row, y) { for (var x = 0; x < 3; x++) if (row[x] === "#") px(g, 4 + i * 4 + x, 3 + y, "#f3ecd9"); });
+    });
+    return c;
+  }
+  // Fort Snelling's round tower
+  function tower() {
+    var c = canvas(48, 62), g = c.getContext("2d"), o = "#15101e", L = RAMPS.limestone;
+    g.fillStyle = "rgba(14,22,40,0.35)"; g.fillRect(30, 50, 18, 12);
+    px(g, 2, 14, o, 44, 46);
+    for (var x = 3; x < 45; x++) { var t = (x - 3) / 41; px(g, x, 15, t < 0.15 ? L[4] : t < 0.55 ? L[3] : t < 0.85 ? L[2] : L[1], 1, 44); }
+    for (var y = 19; y < 58; y += 5) { px(g, 3, y, L[1], 42, 1); for (var bx = 3 + ((y - 19) / 5 % 2) * 4; bx < 45; bx += 8) px(g, bx, y, L[1], 1, 5); }
+    px(g, 0, 8, o, 48, 8); px(g, 1, 9, L[4], 46, 6); px(g, 6, 11, L[1], 36, 3);
+    for (var mx = 1; mx < 46; mx += 7) { px(g, mx, 3, o, 5, 7); px(g, mx + 1, 4, L[4], 3, 5); px(g, mx + 1, 4, L[5], 3, 1); }
+    px(g, 13, 26, o, 2, 8); px(g, 31, 26, o, 2, 8); px(g, 22, 40, o, 2, 8);
+    px(g, 2, 58, L[0], 44, 2);
+    return c;
+  }
+  var OBJ = { trees: [tree(0), tree(1)], bamboo: bamboo(), fire: [firepit(0), firepit(1), firepit(2)], bareTree: bareTree(), mailbox: mailbox() };
+  // where each big prop sits relative to its tile, and how many tile rows it covers (for drawing order)
+  var PROPS = {
+    plane: { img: plane(), ox: -6, oy: -11, rows: 3 },
+    boat: { img: boat(), ox: -2, oy: 2, rows: 1, bob: true },
+    car: { img: car(true), ox: -2, oy: -3, rows: 1 },
+    carDry: { img: car(false), ox: -2, oy: -3, rows: 1 },
+    tank: { img: tank(), ox: 0, oy: -10, rows: 2 },
+    storycloth: { img: storycloth(), ox: -3, oy: -10, rows: 1 },
+    schoolsign: { img: schoolsign(), ox: 6, oy: -6, rows: 1 },
+    tower: { img: tower(), ox: 0, oy: -14, rows: 3 }
+  };
 
-  return { character: character, tile: tile, OBJ: OBJ, RAMPS: RAMPS, LOOKS: LOOKS };
+  return { character: character, tile: tile, OBJ: OBJ, PROPS: PROPS, RAMPS: RAMPS, LOOKS: LOOKS };
 })();
