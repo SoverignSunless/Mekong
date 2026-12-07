@@ -19,12 +19,13 @@ Or download the repo and open `index.html` in a browser. Keep all the files toge
 | X / Esc | B | Menu |
 | H | i | Real history for the scene |
 
-If it's slow on a Chromebook, go to Menu > Settings > Visual effects: Off.
+If it's slow on a Chromebook, go to Menu > Settings and uncheck Visual effects.
 
 ## Files
 - `story.js` - all the dialogue, choices and history notes (instructions at the top)
 - `js/maps.js` - the maps
 - `js/sprites.js` - characters, tiles and colors
+- `js/ui.js` - the story-cloth frames, buttons, icons and title lettering, all drawn in code
 - `js/engine.js` - how the game runs
 - `js/font.js` - the pixel font (made by `tools/build_font.py`)
 - `tools/check_story.js` - checks the script and maps for mistakes

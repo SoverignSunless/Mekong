@@ -39,10 +39,16 @@
   });
   window.addEventListener("keyup", function (e) { var k = KEYMAP[e.code]; if (k) release(k); });
   window.addEventListener("blur", function () { held = {}; });
+  // touch buttons look pushed in while held (the D-pad is one cross, so it redraws one arm)
+  function pressLook(b, k, down) {
+    var pad = b.closest(".dpad");
+    if (pad) { if (down) pad.dataset.down = k; else if (pad.dataset.down === k) delete pad.dataset.down; UI.refit(pad); }
+    else UI.refit(b);
+  }
   [].forEach.call(document.querySelectorAll("[data-k]"), function (b) {
     var k = b.getAttribute("data-k");
-    b.addEventListener("pointerdown", function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add("down"); press(k); });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { b.addEventListener(ev, function () { b.classList.remove("down"); release(k); }); });
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add("down"); pressLook(b, k, true); press(k); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { b.addEventListener(ev, function () { b.classList.remove("down"); pressLook(b, k, false); release(k); }); });
   });
 
   // --- Sound ---
@@ -681,32 +687,39 @@
     var raw = Math.min(aw / W, ah / H);
     var s = raw >= 2 ? Math.floor(raw) : Math.max(1, Math.floor(raw * 4) / 4);
     if (raw < 1) s = raw;
+    var u = UI.setScale(s);
     var fw = W * s, fh = H * s, fx = Math.round((vw - fw) / 2);
-    var fy = portrait ? 8 : Math.round((vh - fh) / 2);
+    var fy = portrait ? Math.round(u * 4 + 6) : Math.round((vh - fh) / 2);
     frame.style.left = fx + "px"; frame.style.top = fy + "px"; frame.style.width = fw + "px"; frame.style.height = fh + "px";
     var dpr = window.devicePixelRatio || 1;
     blitScale = Math.max(1, Math.round(s * dpr));
     screen.width = W * blitScale; screen.height = H * blitScale;
     var root = document.documentElement.style;
     // the font is drawn on a 10px grid, so text sizes stay multiples of 10
-    var fs = (!portrait && s >= 5) ? 30 : 20;
+    var fs = (!portrait && s >= 4) ? 30 : 20;
     root.setProperty("--fs", fs + "px");
     root.setProperty("--fsL", (fs + 10) + "px");
     root.setProperty("--s", s);
-    var dlg = $("dlg"), lineH = Math.round(fs * 1.4), dlgH = lineH * 3 + Math.round(fs * 1.5) + 10;
+    root.setProperty("--below", Math.round(fy + fh + 4 * u) + "px"); // bottom of the game screen and its stitched band
+    var dlg = $("dlg"), lineH = Math.round(fs * 1.4), dlgH = lineH * 3 + Math.round(u * 20);
+    var dlgTop = Math.round(fy + fh + u * 5 + fs + 4);
     if (portrait) {
-      dlg.style.left = "8px"; dlg.style.width = (vw - 16) + "px"; dlg.style.top = (fy + fh + 26) + "px"; dlg.style.bottom = "auto";
+      dlg.style.left = "8px"; dlg.style.width = (vw - 16) + "px"; dlg.style.top = dlgTop + "px"; dlg.style.bottom = "auto";
     } else {
       var pad = Math.round(4 * s);
       dlg.style.left = (fx + pad) + "px"; dlg.style.width = (fw - pad * 2) + "px"; dlg.style.top = "auto"; dlg.style.bottom = (vh - fy - fh + pad) + "px";
     }
     root.setProperty("--lineh", lineH + "px");
-    var ch = $("choice"), chBottom = portrait ? (vh - (fy + fh) + 8) : (vh - fy - fh + Math.round(4 * s) + dlgH + 6);
-    ch.style.right = (portrait ? 8 : (vw - fx - fw + Math.round(4 * s))) + "px"; ch.style.bottom = chBottom + "px";
+    // choices sit inside the game screen: bottom-right on phones held upright, just above the dialogue otherwise
+    var ch = $("choice"), inset = Math.round(3 * u), chBottom = portrait ? (vh - (fy + fh) + inset) : (vh - fy - fh + Math.round(4 * s) + dlgH + 6);
+    ch.style.right = (portrait ? (vw - fx - fw + inset) : (vw - fx - fw + Math.round(4 * s))) + "px"; ch.style.bottom = chBottom + "px";
+    ch.style.maxWidth = (portrait ? fw - inset * 2 : Math.round(vw * 0.92)) + "px";
     var gl = $("goal"); gl.style.left = (fx + Math.round(4 * s)) + "px"; gl.style.top = (fy + Math.round(4 * s)) + "px";
     var cd = $("card");
-    if (portrait) { cd.style.left = "8px"; cd.style.top = (fy + fh + 26 + dlgH + 18) + "px"; }
-    else { cd.style.left = (fx + Math.round(6 * s)) + "px"; cd.style.top = (fy + Math.round(18 * s)) + "px"; }
+    if (portrait) { cd.style.left = "8px"; cd.style.top = (dlgTop + dlgH + 18) + "px"; cd.style.maxWidth = (vw - 16) + "px"; }
+    else { cd.style.left = (fx + Math.round(6 * s)) + "px"; cd.style.top = (fy + Math.round(18 * s)) + "px"; cd.style.maxWidth = (fw - Math.round(12 * s)) + "px"; }
+    // on a small game screen (a phone held sideways) the place name uses the normal text size so the card fits
+    root.setProperty("--fsCard", (!portrait && s <= 2 ? fs : fs + 10) + "px");
     var hud = $("hud"); hud.style.right = (vw - fx - fw + 6) + "px"; hud.style.top = (fy + 6) + "px";
     render();
   }
@@ -715,7 +728,7 @@
 
   // --- Dialogue ---
   var dlg = { active: false, pages: [], page: 0, shown: 0, res: null, who: null, cps: 48, acc: 0 };
-  var dlgEl = $("dlg"), dlgText = $("dlgText"), dlgName = $("dlgName"), dlgFace = $("dlgFace"), dlgNext = $("dlgNext");
+  var dlgEl = $("dlg"), dlgText = $("dlgText"), dlgName = $("dlgName"), dlgFace = $("dlgFace"), dlgNext = $("dlgNext"), dlgInner = dlgEl.querySelector(".inner");
   function paginate(text) {
     var words = text.split(/\s+/), pages = [], cur = "";
     for (var i = 0; i < words.length; i++) {
@@ -733,7 +746,8 @@
     dlgEl.classList.toggle("narr", narr);
     dlgName.textContent = narr ? "" : c.name;
     dlgName.hidden = narr;
-    dlgFace.hidden = narr;
+    $("dlgFaceBox").hidden = narr;
+    UI.refit(dlgInner);
     if (!narr) {
       var f = dlgFace.getContext("2d"); f.imageSmoothingEnabled = false;
       f.clearRect(0, 0, 16, 14);
@@ -794,7 +808,9 @@
         var b = document.createElement("button"); b.type = "button";
         b.className = "mi" + (idx === m.i ? " sel" : "") + (it.disabled ? " off" : "");
         b.disabled = !!it.disabled;
-        b.innerHTML = '<span class="cur">▶</span><span class="lbl">' + esc(typeof it.label === "function" ? it.label() : it.label) + "</span>" + (it.note ? '<span class="mnote">' + esc(it.note) + "</span>" : "");
+        var extra = it.check ? '<span class="sprite chk' + (it.check() ? " on" : "") + '" aria-hidden="true"></span>' : it.value ? '<span class="val">' + esc(it.value()) + "</span>" : "";
+        b.innerHTML = '<span class="sprite cur" aria-hidden="true"></span><span class="lbl">' + esc(typeof it.label === "function" ? it.label() : it.label) + "</span>" + extra + (it.note ? '<span class="mnote">' + esc(it.note) + "</span>" : "");
+        if (it.check) b.setAttribute("aria-pressed", it.check() ? "true" : "false");
         b.addEventListener("pointerenter", function () { if (!it.disabled && m.i !== idx) { m.i = idx; m.render(); } });
         b.addEventListener("click", function () { audioInit(); if (!it.disabled) { m.i = idx; m.select(); } });
         li.appendChild(b); listEl.appendChild(li);
@@ -839,11 +855,11 @@
     mode = "pause";
     var close = function () { hide("settings"); layout(); back(); };
     menu = makeMenu($("settingsList"), [
-      { label: function () { return "Choice timer: " + (SET.timer ? "On" : "Off"); }, fn: function () { SET.timer = !SET.timer; saveSettings(); } },
-      { label: function () { return "Sound: " + (SET.sound ? "On" : "Off"); }, fn: function () { SET.sound = !SET.sound; saveSettings(); refreshAmbience(); } },
-      { label: function () { return "Screen shake: " + (SET.shake ? "On" : "Off"); }, fn: function () { SET.shake = !SET.shake; saveSettings(); } },
-      { label: function () { return "Visual effects: " + (SET.fx ? "On" : "Off"); }, fn: function () { SET.fx = !SET.fx; saveSettings(); document.body.classList.toggle("nofx", !SET.fx); } },
-      { label: function () { return "Touch buttons: " + ({ auto: "Auto", on: "On", off: "Off" })[SET.touch]; }, fn: function () { SET.touch = ({ auto: "on", on: "off", off: "auto" })[SET.touch]; saveSettings(); layout(); } },
+      { label: "Choice timer", check: function () { return SET.timer; }, fn: function () { SET.timer = !SET.timer; saveSettings(); } },
+      { label: "Sound", check: function () { return SET.sound; }, fn: function () { SET.sound = !SET.sound; saveSettings(); refreshAmbience(); } },
+      { label: "Screen shake", check: function () { return SET.shake; }, fn: function () { SET.shake = !SET.shake; saveSettings(); } },
+      { label: "Visual effects", check: function () { return SET.fx; }, fn: function () { SET.fx = !SET.fx; saveSettings(); document.body.classList.toggle("nofx", !SET.fx); } },
+      { label: "Touch buttons", value: function () { return ({ auto: "Auto", on: "On", off: "Off" })[SET.touch]; }, fn: function () { SET.touch = ({ auto: "on", on: "off", off: "auto" })[SET.touch]; saveSettings(); layout(); } },
       { label: "Back", fn: close }
     ], { onBack: close });
   }
@@ -876,20 +892,20 @@
     world.cam.mode = "fixed"; world.cam.pan = null; world.cam.x = 0; world.cam.y = 40; world.fade = 0;
     titlePanDir = 1;
     titleState = "press"; menu = null;
-    $("titleMenuBox").hidden = true; $("pressStart").hidden = false;
+    $("titleMenuBox").hidden = true; $("pressStart").hidden = false; UI.logoMode(false);
     hide("advisory"); hide("creditsScr");
   }
   var titleState = "press";
   function openTitleMenu() {
     titleState = "menu";
-    show("title"); $("pressStart").hidden = true; $("titleMenuBox").hidden = false;
+    show("title"); $("pressStart").hidden = true; $("titleMenuBox").hidden = false; UI.logoMode(true);
     var saved = load("save", null);
     titleMenu = makeMenu($("titleList"), [
       { label: "New game", fn: openAdvisory },
       { label: "Continue", fn: continueGame, disabled: !(saved && SCENES[saved.scene]) },
       { label: "Settings", fn: function () { hide("title"); openSettings(function () { mode = "title"; openTitleMenu(); }); } },
       { label: "Credits", fn: openCredits }
-    ], { onBack: function () { titleState = "press"; menu = null; $("titleMenuBox").hidden = true; $("pressStart").hidden = false; } });
+    ], { onBack: function () { titleState = "press"; menu = null; $("titleMenuBox").hidden = true; $("pressStart").hidden = false; UI.logoMode(false); } });
     menu = titleMenu;
   }
   function openAdvisory() {
@@ -899,6 +915,7 @@
       ? [["D-pad", "Walk"], ["A", "Talk, look, next line"], ["B", "Menu"], ["i", "The real history"]]
       : [["Arrows / WASD", "Walk"], ["Z / Enter", "Talk, look, next line"], ["X / Esc", "Menu"], ["H", "The real history"]];
     $("keys").innerHTML = keys.map(function (k) { return "<dt>" + esc(k[0]) + "</dt><dd>" + esc(k[1]) + "</dd>"; }).join("");
+    $("keys").querySelectorAll("dt").forEach(function (dt) { UI.frame(dt, "btn", "thin"); });
     var back = function () { hide("advisory"); openTitleMenu(); };
     menu = makeMenu($("advList"), [
       { label: "Start", fn: function () { hide("advisory"); newGame(); } },
@@ -926,6 +943,7 @@
     $("endTitle").textContent = sc.ending;
     $("endMeta").textContent = "Endings found: " + foundCount() + " of " + ENDINGS.length;
     $("endTrail").innerHTML = S.trail.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") || "<li>No choices</li>";
+    $("endTrail").querySelectorAll("li").forEach(function (li) { UI.frame(li, "tag", "thin"); });
     $("endExtra").hidden = false;
     show("end");
     endMenu = makeMenu($("endList"), [
@@ -953,7 +971,7 @@
     $("credits").innerHTML = CREDITS.map(function (c) { return "<dt>" + esc(c.role) + "</dt><dd>" + esc(c.name) + "</dd>"; }).join("");
     var names = CREDITS.map(function (c) { return c.name; });
     $("byline").textContent = "Made by " + names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-    var ideas = CONCEPTS.map(function (c) { return "<dt>" + esc(c.name) + "</dt><dd>" + esc(c.text) + "</dd>"; }).join("");
+    var ideas = CONCEPTS.map(function (c) { return "<li>" + esc(c.name) + "</li>"; }).join("");
     $("ideasStart").innerHTML = ideas; $("ideasEnd").innerHTML = ideas;
     $("sources").innerHTML = SOURCES.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
   }
@@ -1095,6 +1113,7 @@
     $("cardWhere").textContent = sc.where;
     $("cardWhen").textContent = sc.when;
     $("cardTopic").innerHTML = sc.topic ? '<span class="chip t-' + sc.topic.split(" ")[0] + '">' + esc(sc.topic) + "</span>" : "";
+    if (sc.topic) UI.frame($("cardTopic").firstElementChild, "chip" + sc.topic.split(" ")[0], "thin");
     var c = $("card"); c.hidden = false; c.classList.remove("out"); void c.offsetWidth; c.classList.add("in");
     clearTimeout(cardTimer); clearTimeout(cardHide);
     cardTimer = setTimeout(function () { c.classList.add("out"); cardHide = setTimeout(function () { c.hidden = true; }, 500); }, 3800);
@@ -1171,6 +1190,7 @@
       if (def < 0) def = sc.choices.findIndex(function (c) { return !(c.needs && !S.flags[c.needs]); });
       choiceState = { t: 0, dur: 15, def: def, pick: pick, sc: sc };
       $("choiceTimer").hidden = !SET.timer;
+      UI.refit($("choice"));
       gameMenu = makeMenu($("choiceList"), items, { wait: 0.4 });
       menu = gameMenu;
     });
@@ -1182,7 +1202,8 @@
     if (!SET.timer) return;
     choiceState.t += dt;
     var left = Math.max(0, 1 - choiceState.t / choiceState.dur);
-    $("choiceBar").style.transform = "scaleX(" + left + ")";
+    var track = $("choiceTimer").clientWidth, px = UI.unit(), steps = Math.floor(track / px);
+    $("choiceBar").style.width = (Math.round(left * steps) * px) + "px";
     if (left <= 0) { var c = choiceState.sc.choices[choiceState.def]; SFX.select(); choiceState.pick(c); }
   }
 
@@ -1235,6 +1256,25 @@
   }
 
   // --- Boot ---
+  function dress() {
+    UI.frame($("bezel"), "cloth", "bezel");
+    UI.frame(dlgInner, function () { return dlgEl.classList.contains("narr") ? "cloth" : "talk"; });
+    UI.frame($("dlgName"), "label", "thin");
+    UI.frame($("dlgFaceBox"), "face", "thin");
+    UI.frame($("choice"), function () { return $("choiceTimer").hidden ? "cloth" : "warn"; });
+    UI.frame($("goal"), "tag", "thin");
+    UI.frame($("card"), "patch");
+    UI.frame($("titleMenuBox"), "cloth");
+    document.querySelectorAll(".panel").forEach(function (el) { UI.frame(el, el.classList.contains("dark") ? "cloth" : "paper", el.closest("#end") ? "story" : "full"); });
+    document.querySelectorAll(".kicker").forEach(function (el) { UI.frame(el, el.closest("#hist") ? "labelRed" : "label", "thin"); });
+    document.querySelectorAll(".hudbtn").forEach(function (el) { UI.frame(el, "btn", "thin"); });
+    UI.frame(document.querySelector(".dpad"), "btn", "cross");
+    document.querySelectorAll(".ab .pbtn").forEach(function (el) {
+      var a = el.classList.contains("a");
+      UI.frame(el, function () { return el.classList.contains("down") ? (a ? "btnAOn" : "btnOn") : (a ? "btnA" : "btn"); }, "round");
+    });
+  }
+  dress();
   buildStatic();
   document.body.classList.toggle("nofx", !SET.fx);
   layout();

@@ -4,159 +4,199 @@
 <script src="js/font.js"></script>
 <style>
 /* 240x160 game screen scaled up in whole pixels. Dialogue sits on top of it on
-   laptops and under it on phones held upright. Dark theme only. */
+   laptops and under it on phones held upright. Every frame, cursor and icon is
+   pixel art drawn in js/ui.js; --u is one game pixel in CSS pixels. */
 :root {
   color-scheme: dark;
   --black: #0b0912; --ink: #15101e; --ink2: #251d33;
   --indigo0: #161a3d; --indigo1: #232c6b; --indigo2: #34449a; --indigo3: #5a6fd0;
-  --red1: #b52a2a; --red2: #e2553e; --pink: #e0609a;
+  --red0: #6e1820; --red1: #b52a2a; --red2: #e2553e; --pink: #e0609a;
   --green3: #5ea94c; --gold: #f0c24a; --gold2: #f8e08e;
   --cream: #f3ecd9; --cream2: #cfc2a4; --grey2: #9a9cab;
   --font: "Mekong Pixel", "Courier New", ui-monospace, monospace;
   /* the font is drawn on a 10px grid, so keep text sizes at multiples of 10 */
   --fs: 20px; --fsL: 30px; --lineh: 28px; --s: 3;
+  --u: 2px; --iu: 4px;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
-  background: radial-gradient(ellipse at 50% 40%, #171338 0%, var(--black) 70%);
+  background: var(--black);
   color: var(--cream); font-family: var(--font); overflow: hidden;
   font-synthesis: none; -webkit-font-smoothing: none; font-smooth: never; font-size: 20px;
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none;
 }
 button { font: inherit; color: inherit; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
-button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* keyboard focus: a hard gold outline in game pixels */
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: var(--u) solid var(--gold); outline-offset: var(--u); }
+.sprite, .cloth, canvas { image-rendering: pixelated; }
+.cloth { background-color: transparent; background-repeat: no-repeat; background-size: 100% 100%; }
+.sprite { display: inline-block; flex: none; background-repeat: no-repeat; background-size: 100% 100%; }
 
-/* Game screen */
-#frame { position: fixed; z-index: 1; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--indigo2), 0 0 0 9px var(--ink), 0 18px 40px rgba(0,0,0,0.6); background: var(--black); }
-#screen { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* Game screen, with a stitched band around it */
+#frame { position: fixed; z-index: 1; background: var(--black); }
+#screen { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 body:not(.nofx) #screen { filter: saturate(1.06) contrast(1.04); }
-#frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(6,4,14,0.42) 100%); }
-body.nofx #frame::after { display: none; }
+#bezel { position: absolute; inset: calc(var(--u) * -4); pointer-events: none; }
 
-/* Shared pixel box */
-.box {
-  position: relative; background: var(--cream); color: var(--ink);
-  border: 3px solid var(--ink);
-  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--indigo2), 0 4px 0 rgba(0,0,0,0.45);
-}
-.box.dark { background: var(--indigo0); color: var(--cream); box-shadow: inset 0 0 0 2px var(--indigo0), inset 0 0 0 4px var(--gold), 0 4px 0 rgba(0,0,0,0.45); }
+/* Shared cloth panel colors (the frame itself is drawn by js/ui.js) */
+.box { position: relative; color: var(--ink); }
+.box.dark { color: var(--cream); }
 
 /* HUD */
-#hud { position: fixed; z-index: 15; display: none; gap: 6px; }
+#hud { position: fixed; z-index: 15; display: none; gap: var(--u); }
 body.ingame #hud { display: flex; }
-.hudbtn { width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer; background: rgba(22,26,61,0.85); color: var(--cream); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--indigo3); font-family: var(--font-label); font-size: 20px; padding: 0; }
-.hudbtn:hover { background: var(--indigo1); }
+.hudbtn { width: max(44px, calc(var(--u) * 13)); height: max(44px, calc(var(--u) * 13)); display: grid; place-items: center; cursor: pointer; border: 0; padding: 0; padding-bottom: var(--u); background-color: transparent; }
+.hudbtn .ic-info { background-image: var(--spr-info); }
+.hudbtn .ic-lines { background-image: var(--spr-lines); }
+.hudbtn .sprite { width: calc(var(--iu) * 5); height: calc(var(--iu) * 10); }
+.hudbtn .ic-lines { width: calc(var(--iu) * 9); height: calc(var(--iu) * 7); }
 
-/* Objective */
-#goal { position: fixed; z-index: 15; max-width: 62%; font-size: var(--fs); padding: 6px 12px 6px 10px; display: flex; gap: 6px; align-items: baseline; }
-#goal .ic { color: var(--gold); }
+/* Objective: a small sewn tag */
+#goal { position: fixed; z-index: 15; max-width: 62%; font-size: var(--fs); line-height: var(--fs); color: var(--ink);
+  padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 5) calc(var(--u) * 5); display: flex; gap: calc(var(--u) * 3); align-items: center; }
+#goal .ic { width: calc(var(--u) * 7); height: calc(var(--u) * 9); background-image: var(--spr-cursor); }
 
-/* Chapter card */
-#card { position: fixed; z-index: 14; padding: 10px 16px 12px; pointer-events: none; max-width: 80vw; }
-#card.in { animation: cardIn 0.6s cubic-bezier(.2,.8,.2,1) both; }
-#card.out { animation: cardOut 0.5s ease both; }
-@keyframes cardIn { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
-@keyframes cardOut { to { opacity: 0; transform: translateX(-12px); } }
+/* Chapter card: a cloth patch */
+#card { position: fixed; z-index: 14; padding: calc(var(--u) * 10) calc(var(--u) * 12) calc(var(--u) * 11); pointer-events: none; max-width: 80vw; color: var(--cream); }
+#card.in { animation: cardIn 0.4s steps(4, end) both; }
+#card.out { animation: cardOut 0.3s steps(3, end) both; }
+@keyframes cardIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes cardOut { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
 #cardChap { font-size: var(--fs); color: var(--gold); }
-#cardWhere { font-size: var(--fsL); line-height: 1.2; margin-top: 4px; }
-#cardWhen { font-size: var(--fs); color: var(--cream2); margin-top: 2px; }
-.chip { display: inline-block; margin-top: 6px; font-size: var(--fs); border: 2px solid currentColor; padding: 0 6px; }
-.t-Refugee { color: #8fb3ff; } .t-Settlers { color: #ffb36b; } .t-Yellow { color: #ffd84a; }
+#cardWhere { font-size: var(--fsCard, var(--fsL)); line-height: 1.2; margin-top: calc(var(--u) * 2); }
+#cardWhen { font-size: var(--fs); color: var(--cream2); margin-top: var(--u); }
+.chip { display: inline-block; margin-top: calc(var(--u) * 3); font-size: var(--fs); line-height: var(--fs); padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4); color: var(--ink); }
+.t-Refugee, .t-Settlers, .t-Yellow { color: var(--ink); }
 
 /* Dialogue */
 #dlg { position: fixed; z-index: 20; font-size: var(--fs); }
-#dlg .inner { display: flex; gap: calc(var(--fs) * 0.7); align-items: flex-start; padding: calc(var(--fs) * 0.6) calc(var(--fs) * 0.85) calc(var(--fs) * 0.7); cursor: pointer; }
-#dlgFace { flex: none; width: calc(var(--fs) * 3.2); height: calc(var(--fs) * 2.8); image-rendering: pixelated; background: var(--indigo1); border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px var(--indigo3); }
+#dlg .inner { display: flex; gap: calc(var(--u) * 5); align-items: flex-start; padding: calc(var(--u) * 10) calc(var(--u) * 12) calc(var(--u) * 10); cursor: pointer; color: var(--ink); }
+#dlg.narr .inner { color: var(--cream); }
+.face { flex: none; padding: calc(var(--u) * 2); margin-top: calc(var(--u) * -1); }
+#dlgFace { display: block; width: calc(var(--iu) * 16); height: calc(var(--iu) * 14); }
 #dlgText { flex: 1; min-width: 0; height: calc(var(--lineh) * 3); line-height: var(--lineh); overflow: hidden; overflow-wrap: break-word; }
 #dlgText .ghost { visibility: hidden; }
-#dlgName { position: absolute; z-index: 1; left: calc(var(--fs) * 0.6); top: calc(var(--fs) * -1.35); background: var(--indigo2); color: var(--cream); font-size: var(--fs); padding: 2px 10px 2px; border: 3px solid var(--ink); white-space: nowrap; }
-#dlgNext { position: absolute; right: calc(var(--fs) * 0.7); bottom: calc(var(--fs) * 0.25); color: var(--red1); font-size: var(--fs); animation: blink 0.9s steps(2, jump-none) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-#dlg.narr .inner { background: var(--indigo0); color: var(--cream); box-shadow: inset 0 0 0 2px var(--indigo0), inset 0 0 0 4px var(--gold), 0 4px 0 rgba(0,0,0,0.45); }
-#dlg.narr #dlgNext { color: var(--gold); }
+#dlgName { position: absolute; z-index: 1; left: calc(var(--u) * 12); top: calc(0px - var(--u) - var(--fs)); height: calc(var(--u) * 8 + var(--fs)); line-height: var(--fs);
+  color: var(--cream); font-size: var(--fs); padding: calc(var(--u) * 4) calc(var(--u) * 7) 0; white-space: nowrap; }
+#dlgNext { position: absolute; right: calc(var(--u) * 14); bottom: calc(var(--u) * 1); width: calc(var(--u) * 9); height: calc(var(--u) * 7); background-image: var(--spr-next); animation: nudge 0.8s step-end infinite; }
+#dlg.narr #dlgNext { background-image: var(--spr-next-gold); }
+@keyframes nudge { 50% { transform: translateY(var(--u)); } }
 
 /* Choices + menus */
-#choice { position: fixed; z-index: 21; min-width: min(16em, 70vw); max-width: 92vw; font-size: var(--fs); padding: calc(var(--fs) * 0.5) calc(var(--fs) * 0.6); }
-.timer { height: 6px; background: var(--cream2); border: 2px solid var(--ink); margin: 2px 4px 8px; overflow: hidden; }
-.timer i { display: block; height: 100%; background: var(--red1); transform-origin: left center; }
-.menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.mi { display: grid; grid-template-columns: 1.1em 1fr; align-items: baseline; gap: 0.3em; width: 100%; text-align: left; background: none; border: 0; padding: 0.2em 0.4em; cursor: pointer; line-height: 1.3; }
-.mi .cur { visibility: hidden; color: var(--red1); }
-.mi.sel .cur { visibility: visible; }
-.box.dark .mi .cur { color: var(--gold); }
-.mi.sel { background: rgba(52,68,154,0.14); }
-.box.dark .mi.sel { background: rgba(240,194,74,0.12); }
-.mi.off { opacity: 0.45; cursor: not-allowed; }
-.mnote { grid-column: 2; opacity: 0.75; }
+#choice { position: fixed; z-index: 21; min-width: min(16em, 70vw); max-width: 92vw; font-size: var(--fs); padding: calc(var(--u) * 10) calc(var(--u) * 11) calc(var(--u) * 10); color: var(--cream); }
+/* the timer is a red thread that gets shorter, with the needle at its end */
+.timer { position: relative; height: calc(var(--u) * 5); margin: 0 calc(var(--u) * 10) calc(var(--u) * 3) calc(var(--u) * 2); }
+.timer i { position: absolute; left: 0; top: calc(var(--u) * 1); width: 100%; height: calc(var(--u) * 4); background-image: var(--spr-thread); background-size: calc(var(--u) * 4) calc(var(--u) * 4); background-repeat: repeat-x; image-rendering: pixelated; }
+.timer i::after { content: ""; position: absolute; left: 100%; top: calc(var(--u) * -1); width: calc(var(--u) * 14); height: calc(var(--u) * 5); margin-left: calc(var(--u) * -1); background-image: var(--spr-needle); background-size: 100% 100%; image-rendering: pixelated; }
+.menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.mi { display: grid; grid-template-columns: calc(var(--u) * 7) 1fr auto; align-items: center; column-gap: calc(var(--u) * 4); width: 100%; text-align: left; background: none; border: 0;
+  padding: calc(var(--u) * 2) calc(var(--u) * 3); cursor: pointer; line-height: 1.3; }
+.mi .cur { width: calc(var(--u) * 7); height: calc(var(--u) * 9); background-image: var(--spr-cursor); visibility: hidden; }
+.box.dark .mi .cur, #choice .mi .cur, #dlg.narr .mi .cur { background-image: var(--spr-cursor-gold); }
+.mi.sel .cur { visibility: visible; animation: bob 0.8s step-end infinite; }
+@keyframes bob { 50% { transform: translateX(var(--u)); } }
+.mi.sel { background: var(--cream2); }
+.box.dark .mi.sel, #choice .mi.sel { background: var(--indigo1); }
+.mi.off { opacity: 0.5; cursor: not-allowed; }
+.mnote { grid-column: 2; opacity: 0.8; }
+.mi .chk { width: calc(var(--u) * 9); height: calc(var(--u) * 9); background-image: var(--spr-box-off); }
+.mi .chk.on { background-image: var(--spr-box-on); }
+.mi .val { color: var(--gold2); }
 
 /* Full-screen overlays */
 .screen { position: fixed; inset: 0; z-index: 40; overflow-y: auto; display: flex; align-items: center; justify-content: center; background: rgba(8,6,16,0.72);
   padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); touch-action: pan-y; }
-.panel { width: min(36rem, 100%); padding: 20px 22px 22px; font-size: 20px; margin: auto; }
-.panel h2 { font-weight: 400; font-size: 30px; line-height: 1.2; margin: 4px 0 12px; text-wrap: balance; }
-.kicker { font-size: 20px; color: var(--gold); margin-bottom: 10px; }
-.panel p { margin: 0 0 12px; line-height: 1.45; }
-.panel .menu { margin-top: 8px; font-size: 20px; }
+.panel { width: min(36rem, 100%); padding: calc(var(--u) * 12) calc(var(--u) * 13) calc(var(--u) * 12); font-size: 20px; margin: auto; }
+.panel h2 { font-weight: 400; font-size: 30px; line-height: 1.2; margin: calc(var(--u) * 2) 0 calc(var(--u) * 6); text-wrap: balance; }
+/* the screen's name is a label sewn onto the cloth */
+.kicker { display: block; width: fit-content; font-size: 20px; line-height: 20px; color: var(--cream); padding: calc(var(--u) * 4) calc(var(--u) * 7) calc(var(--u) * 5); margin: 0 0 calc(var(--u) * 6); }
+.panel p { margin: 0 0 calc(var(--u) * 6); line-height: 1.45; }
+.panel .menu { margin-top: calc(var(--u) * 4); font-size: 20px; }
 
-#title { background: radial-gradient(ellipse at 50% 45%, rgba(8,6,16,0.15) 0%, rgba(8,6,16,0.55) 60%, rgba(8,6,16,0.85) 100%); flex-direction: column; cursor: pointer; }
-.title-wrap { display: flex; flex-direction: column; align-items: center; gap: 30px; margin: auto; text-align: center; }
-.logo { font-weight: 400; margin: 0; color: var(--cream); line-height: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.logo .l1 { font-size: 80px; text-shadow: 0 8px 0 var(--ink), 0 8px 0 var(--ink); }
-.logo .l2 { font-size: 40px; color: var(--gold); text-shadow: 0 4px 0 var(--ink); }
-.press { margin: 0; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); animation: blink 1.2s steps(2, jump-none) infinite; }
-.title-menu { padding: 10px 14px; min-width: 12em; text-align: left; }
-#title .menu { font-size: 30px; margin: 0; }
-.byline { margin: 0; font-size: 20px; color: var(--cream2); text-shadow: 0 2px 0 var(--ink); text-align: center; }
-.panel .lead { font-size: 20px; line-height: 1.4; }
-.keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 4px 0 14px; color: var(--cream2); }
-.keys dt { color: var(--gold); } .keys dd { margin: 0; }
-.ideas { margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; line-height: 1.4; }
-.ideas dt { color: var(--gold2); } .ideas dd { margin: 0; color: var(--cream2); }
-.credits { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; font-size: 20px; margin: 6px 0 14px; }
+#title { background: rgba(8,6,16,0.3); flex-direction: column; cursor: pointer; }
+/* phones held upright: the logo and menu go under the game screen */
+body.portrait #title { padding-top: calc(var(--below) + 12px); }
+.title-wrap { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 5); margin: auto; text-align: center; }
+.logo { margin: 0; line-height: 0; }
+#logoArt { display: block; }
+.press { margin: 0; font-size: var(--fs); line-height: var(--fs); color: var(--cream); text-shadow: var(--u) var(--u) 0 var(--ink); animation: blink 1.2s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.title-menu { padding: calc(var(--u) * 9) calc(var(--u) * 11); min-width: 12em; text-align: left; }
+#title .menu { font-size: var(--fs); margin: 0; }
+.byline { margin: 0; font-size: 20px; color: var(--cream2); text-shadow: var(--u) var(--u) 0 var(--ink); text-align: center; }
+/* short phone screens held sideways: the names are on the Credits screen instead */
+@media (max-height: 480px) { .byline { display: none; } }
+.keys { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(var(--u) * 3) calc(var(--u) * 8); margin: calc(var(--u) * 2) 0 calc(var(--u) * 7); color: var(--cream2); }
+/* each key is a small sewn-on button */
+.keys dt { justify-self: start; color: var(--cream); line-height: 20px; padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4); } .keys dd { margin: 0; }
+.ideas { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 6); display: flex; flex-direction: column; gap: calc(var(--u) * 3); line-height: 1.4; }
+.ideas li { color: var(--gold2); display: flex; align-items: center; gap: calc(var(--u) * 4); }
+.ideas li::before { content: ""; flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); background-image: var(--spr-cross); background-size: 100% 100%; image-rendering: pixelated; }
+.credits { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 3) calc(var(--u) * 10); font-size: 20px; margin: calc(var(--u) * 3) 0 calc(var(--u) * 7); }
 .credits dt { color: var(--gold); } .credits dd { margin: 0; }
-.links { display: flex; gap: 20px; flex-wrap: wrap; font-size: 20px; margin-bottom: 6px; }
-.links a { color: var(--cream2); }
+.links { display: flex; gap: calc(var(--u) * 10); flex-wrap: wrap; font-size: 20px; margin-bottom: calc(var(--u) * 3); }
+.links a { color: var(--cream2); text-decoration-thickness: var(--u); text-underline-offset: calc(var(--u) * 2); }
 .found { font-size: 20px; color: var(--gold2); }
-@media (max-width: 520px) { .logo .l1 { font-size: 40px; text-shadow: 0 4px 0 var(--ink); } .logo .l2 { font-size: 20px; text-shadow: 0 2px 0 var(--ink); } #title .menu { font-size: 20px; } }
 
-#end .trail { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 6px; }
-#end .trail li { font-size: 20px; border: 2px solid var(--indigo3); padding: 1px 8px; }
-#end details { font-size: 20px; color: var(--cream2); margin-bottom: 8px; }
-#end details summary { cursor: pointer; color: var(--cream); }
-#end details ul { padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
-.sub { font-size: 20px; color: var(--gold); margin: 12px 0 6px; }
+/* the game is over, so the ending covers it completely; "What really happened" opens on top of it */
+#end { background: var(--black); }
+#hist { z-index: 41; }
+#end .trail { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 7); display: flex; flex-wrap: wrap; gap: calc(var(--u) * 3); }
+#end .trail li { font-size: 20px; line-height: 20px; padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4); color: var(--ink); }
+#end details { font-size: 20px; color: var(--cream2); margin-bottom: calc(var(--u) * 4); }
+/* a pixel arrow instead of the browser's triangle, and stitches instead of bullets */
+#end details summary { cursor: pointer; color: var(--cream); list-style: none; display: flex; align-items: center; gap: calc(var(--u) * 3); }
+#end details summary::-webkit-details-marker { display: none; }
+#end details summary::before { content: ""; flex: none; width: calc(var(--u) * 7); height: calc(var(--u) * 9); background-image: var(--spr-cursor-gold); background-size: 100% 100%; image-rendering: pixelated; }
+#end details[open] summary::before { width: calc(var(--u) * 9); height: calc(var(--u) * 7); background-image: var(--spr-cursor-down-gold); }
+#end details ul { list-style: none; padding: 0; margin: calc(var(--u) * 4) 0 0; display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+#end details li { display: flex; gap: calc(var(--u) * 4); }
+#end details li::before { content: ""; flex: none; width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin-top: 0.55em; background-image: var(--spr-dot); background-size: 100% 100%; image-rendering: pixelated; }
+/* section names have a line of running stitch after them */
+.sub { font-size: 20px; color: var(--gold); margin: calc(var(--u) * 6) 0 calc(var(--u) * 3); display: flex; align-items: center; gap: calc(var(--u) * 4); }
+.sub::after { content: ""; flex: 1; height: calc(var(--u) * 2); background-image: var(--spr-rule); background-size: calc(var(--u) * 6) calc(var(--u) * 2); background-repeat: repeat-x; image-rendering: pixelated; }
+/* the ending is a finished story cloth: a second border inside the first, and little mountains under the title */
+#end .panel { width: min(46rem, 100%); padding: calc(var(--u) * 22) calc(var(--u) * 23) calc(var(--u) * 21); }
+.trim { height: calc(var(--u) * 5); margin: 0 0 calc(var(--u) * 6); background-image: var(--spr-trim); background-size: calc(var(--u) * 6) calc(var(--u) * 5); background-repeat: repeat-x; image-rendering: pixelated; }
 
 /* Touch controls */
 #pad { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; pointer-events: none;
   padding: 12px max(16px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 body.touch.ingame #pad { display: flex; }
 .dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); pointer-events: auto; }
-.pbtn { pointer-events: auto; border: 3px solid var(--ink); background: rgba(52,68,154,0.78); color: var(--cream); display: grid; place-items: center; font-size: 20px; touch-action: none; padding: 0; }
-.pbtn.down { background: var(--indigo3); }
+.dpad .pbtn { background: none; }
+.pbtn { pointer-events: auto; border: 0; background-color: transparent; display: grid; place-items: center; touch-action: none; padding: 0; padding-bottom: var(--u); }
+.pbtn .sprite { width: calc(var(--iu) * 9); height: calc(var(--iu) * 5); }
+.pbtn.l .sprite, .pbtn.r .sprite { width: calc(var(--iu) * 5); height: calc(var(--iu) * 9); }
 .dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 3; }
-.dpad .c { grid-column: 2; grid-row: 2; background: rgba(52,68,154,0.78); border: 3px solid var(--ink); pointer-events: none; }
+.dpad .c { grid-column: 2; grid-row: 2; pointer-events: none; }
 .ab { display: flex; gap: 14px; align-items: flex-end; pointer-events: auto; }
-.ab .pbtn { width: 66px; height: 66px; border-radius: 50%; font-size: 30px; }
-.ab .a { background: rgba(181,42,42,0.85); margin-bottom: 26px; }
-.ab .a.down { background: var(--red2); }
-body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; }
+.ab .pbtn { width: 66px; height: 66px; }
+.ab .pbtn .sprite { width: calc(var(--iu) * 7); height: calc(var(--iu) * 8); }
+.ab .a { margin-bottom: 26px; }
+.pbtn.down .sprite { transform: translate(var(--u), var(--u)); }
+.dpad .pbtn.down .sprite { filter: brightness(0.8); }
+body:not(.portrait) .dpad, body:not(.portrait) .ab .pbtn { opacity: 0.75; }
+/* on touch screens, everything you can tap is at least 44px tall */
+body.touch .mi, body.touch #end summary { min-height: 44px; }
+body.touch .links a { display: inline-flex; align-items: center; min-height: 44px; }
 
 @media (prefers-reduced-motion: reduce) {
-  #card.in, #card.out, #dlgNext { animation: none; }
+  #card.in, #card.out, #dlgNext, .mi.sel .cur, .press { animation: none; }
 }
 </style>
 
-<div id="frame"><canvas id="screen" width="240" height="160" aria-label="Game screen"></canvas></div>
+<div id="frame"><canvas id="screen" width="240" height="160" aria-label="Game screen"></canvas><div id="bezel"></div></div>
 
 <div id="hud">
-  <button class="hudbtn" id="histBtn" type="button" title="What really happened (H)" aria-label="What really happened">i</button>
-  <button class="hudbtn" id="menuBtn" type="button" title="Menu (Esc)" aria-label="Menu">≡</button>
+  <button class="hudbtn" id="histBtn" type="button" title="What really happened (H)" aria-label="What really happened"><span class="sprite ic-info"></span></button>
+  <button class="hudbtn" id="menuBtn" type="button" title="Menu (Esc)" aria-label="Menu"><span class="sprite ic-lines"></span></button>
 </div>
 
-<div id="goal" class="box dark" hidden><span class="ic">▶</span><span id="goalText"></span></div>
+<div id="goal" class="box" hidden><span class="sprite ic" aria-hidden="true"></span><span id="goalText"></span></div>
 
 <div id="card" class="box dark" hidden>
   <div id="cardChap"></div>
@@ -167,11 +207,11 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
 
 <div id="dlg" hidden>
   <div class="inner box">
-    <canvas id="dlgFace" width="16" height="14"></canvas>
+    <span class="face" id="dlgFaceBox"><canvas id="dlgFace" width="16" height="14"></canvas></span>
     <div id="dlgText" aria-live="polite"></div>
   </div>
   <div id="dlgName"></div>
-  <div id="dlgNext" aria-hidden="true">▼</div>
+  <div id="dlgNext" class="sprite" aria-hidden="true"></div>
 </div>
 
 <div id="choice" class="box" hidden>
@@ -181,7 +221,7 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
 
 <section class="screen" id="title">
   <div class="title-wrap">
-    <h1 class="logo"><span class="l1">ACROSS</span><span class="l2">THE</span><span class="l1">MEKONG</span></h1>
+    <h1 class="logo"><canvas id="logoArt" width="1" height="1" role="img" aria-label="Across the Mekong"></canvas></h1>
     <p class="press" id="pressStart">PRESS START</p>
     <div class="title-menu box dark" id="titleMenuBox" hidden><ul class="menu" id="titleList"></ul></div>
   </div>
@@ -191,10 +231,8 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
 <section class="screen" id="advisory" hidden>
   <div class="panel box dark">
     <div class="kicker">Before you play</div>
-    <p class="lead">This game follows a Hmong family who had to leave Laos after the war ended in 1975. The family is made up, but the things that happen to them happened to real families.</p>
-    <p class="lead">It shows war, violence, racism and death.</p>
     <div class="sub">3 big ideas you'll see</div>
-    <dl class="ideas" id="ideasStart"></dl>
+    <ul class="ideas" id="ideasStart"></ul>
     <div class="sub">Controls</div>
     <dl class="keys" id="keys"></dl>
     <ul class="menu" id="advList"></ul>
@@ -221,7 +259,7 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
 
 <section class="screen" id="hist" hidden>
   <div class="panel box">
-    <div class="kicker" style="color: var(--red1)">What really happened</div>
+    <div class="kicker">What really happened</div>
     <h2 id="histTitle"></h2>
     <div id="histBody"></div>
     <ul class="menu" id="histList"></ul>
@@ -232,12 +270,13 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
   <div class="panel box dark">
     <div class="kicker" id="endKicker">Ending</div>
     <h2 id="endTitle"></h2>
+    <div class="trim" aria-hidden="true"></div>
     <p id="endMeta"></p>
     <div class="sub">Your choices</div>
     <ul class="trail" id="endTrail"></ul>
     <div id="endExtra">
       <div class="sub">The 3 big ideas</div>
-      <dl class="ideas" id="ideasEnd"></dl>
+      <ul class="ideas" id="ideasEnd"></ul>
       <details><summary>Sources and further reading</summary><ul id="sources"></ul></details>
     </div>
     <ul class="menu" id="endList"></ul>
@@ -246,19 +285,20 @@ body:not(.portrait) .dpad .pbtn, body:not(.portrait) .ab .pbtn { opacity: 0.75; 
 
 <div id="pad" aria-hidden="true">
   <div class="dpad">
-    <button class="pbtn u" data-k="up" type="button">▲</button>
-    <button class="pbtn l" data-k="left" type="button">◀</button>
+    <button class="pbtn u" data-k="up" type="button" aria-label="Up"><span class="sprite" style="background-image: var(--spr-up)"></span></button>
+    <button class="pbtn l" data-k="left" type="button" aria-label="Left"><span class="sprite" style="background-image: var(--spr-left)"></span></button>
     <div class="c"></div>
-    <button class="pbtn r" data-k="right" type="button">▶</button>
-    <button class="pbtn d" data-k="down" type="button">▼</button>
+    <button class="pbtn r" data-k="right" type="button" aria-label="Right"><span class="sprite" style="background-image: var(--spr-right)"></span></button>
+    <button class="pbtn d" data-k="down" type="button" aria-label="Down"><span class="sprite" style="background-image: var(--spr-down)"></span></button>
   </div>
   <div class="ab">
-    <button class="pbtn b" data-k="b" type="button">B</button>
-    <button class="pbtn a" data-k="a" type="button">A</button>
+    <button class="pbtn b" data-k="b" type="button" aria-label="B"><span class="sprite" style="background-image: var(--spr-b)"></span></button>
+    <button class="pbtn a" data-k="a" type="button" aria-label="A"><span class="sprite" style="background-image: var(--spr-a)"></span></button>
   </div>
 </div>
 
 <script src="story.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/maps.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/engine.js"></script>

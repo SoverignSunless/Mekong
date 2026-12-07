@@ -74,14 +74,14 @@ var SCENES = {
   village: {
     chapter: 1, map: "village", mood: "fire", when: "May 1975", where: "A Hmong village near Long Tieng, Laos", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Laos, 1975. You're ten, and your family is Hmong. You live in a village up in the mountains." },
-      { who: "narrator", text: "The U.S. secretly paid Hmong soldiers like your dad to fight in a war here. Now the Americans are gone, and the new communist government wants to punish anyone who helped them." },
-      { who: "father", text: "The Americans are flying people out of Long Tieng. Maybe they'll take us, maybe not." },
+      { who: "narrator", text: "Laos, 1975. You're ten, and your Hmong family lives in a mountain village." },
+      { who: "narrator", text: "Your dad fought in America's secret war. Now the communists want to punish him." },
+      { who: "father", text: "The Americans are flying people out of Long Tieng. Maybe they'll take us." },
       { who: "mother", text: "Grandma can't run. Whatever we do, we do it together." },
       { who: "father", text: "What do you think we should do?" },
       { who: "narrator", talk: "grandma", text: "Grandma pats the spot next to her by the fire." },
       { who: "mother", talk: "mother", text: "Shh, Mai's asleep. Don't wake her up." },
-      { who: "narrator", talk: "tou", text: "Uncle Tou is quietly packing rice and a blanket, just in case." },
+      { who: "narrator", talk: "tou", text: "Uncle Tou is packing rice and a blanket, just in case." },
       { who: "narrator", talk: "fire", text: "There's rice cooking over the fire." },
       { who: "mother", talk: "garden", text: "That's my garden. Mustard greens and squash. Don't pick my peppers again." },
       { who: "narrator", talk: "rice", text: "The rice paddies your family has farmed for years." },
@@ -124,7 +124,7 @@ var SCENES = {
   airfield: {
     chapter: 1, map: "airfield", mood: "dust", when: "May 14, 1975", where: "Long Tieng airfield",
     lines: [
-      { who: "narrator", text: "Thousands of people crowd the runway. Every time a plane lands, everyone rushes toward it." },
+      { who: "narrator", text: "Thousands of people crowd the runway. Everyone rushes at each plane that lands." },
       { who: "mother", text: "Grandma fell! Somebody help her!" },
       { who: "father", text: "Hurry! The door's still open!" }
     ],
@@ -208,7 +208,7 @@ var SCENES = {
   wait: {
     chapter: 1, map: "village", mood: "night", when: "Autumn 1975", where: "Your village",
     lines: [
-      { who: "narrator", text: "A few months later, soldiers come to the village with a list. Anyone who helped the Americans has to go to “seminar.”" },
+      { who: "narrator", text: "Soldiers bring a list. Everyone who helped the Americans must go to “seminar.”" },
       { who: "mother", text: "They put your dad's name on the list." },
       { who: "father", text: "Men from the next village went to seminar. None of them came back." }
     ],
@@ -250,7 +250,7 @@ var SCENES = {
   road: {
     chapter: 2, map: "jungle", mood: "dust", when: "Late May 1975", where: "The road to Vientiane", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Thousands of Hmong families walk toward Thailand. At a bridge called Hin Heup, soldiers block the road and start shooting." },
+      { who: "narrator", text: "Thousands of Hmong families walk toward Thailand. At Hin Heup bridge, soldiers open fire." },
       { who: "father", text: "We can't use the roads anymore." }
     ],
     time: "dusk", weather: "none",
@@ -289,7 +289,7 @@ var SCENES = {
   pack: {
     chapter: 2, map: "village", mood: "fire", when: "Night", where: "Your house",
     lines: [
-      { who: "father", text: "We'll walk through the mountains at night for weeks. We can only bring what we can carry." },
+      { who: "father", text: "We'll walk the mountains at night for weeks. Only bring what you can carry." },
       { who: "mother", text: "We have room for one more thing. You pick." }
     ],
     time: "night", weather: "none",
@@ -318,11 +318,11 @@ var SCENES = {
   jungle: {
     chapter: 2, map: "jungle", mood: "rain", when: "Weeks later", where: "The forests below Phou Bia",
     lines: [
-      { who: "narrator", text: "You sleep during the day and walk at night, through rain and leeches." },
+      { who: "narrator", text: "You hide by day and walk at night, through rain and leeches." },
       { who: "mother", if: "rice", text: "The rice is running low. Everyone gets a handful tonight." },
       { who: "mother", if: "!rice", text: "There's barely any food left, and Mai won't stop crying." },
-      { who: "narrator", text: "When soldiers get close, the adults give the babies a tiny bit of opium so they stay quiet." },
-      { who: "father", text: "Uncle Tou knows which roots and bamboo shoots are safe. It's slow, but nobody will see us." }
+      { who: "narrator", text: "When soldiers get close, adults give babies a little opium to keep them quiet." },
+      { who: "father", text: "Uncle Tou knows which plants are safe. It's slow, but nobody sees us." }
     ], weather: "rain",
     time: "night", weather: "rain",
     cast: {
@@ -387,7 +387,7 @@ var SCENES = {
   chaofa: {
     chapter: 2, map: "jungle", mood: "rain", when: "The next day", where: "High in the mountains",
     lines: [
-      { who: "narrator", text: "Hmong fighters called the Chao Fa step out of the trees. They ask your dad to stay and fight for their land." },
+      { who: "narrator", text: "Hmong fighters called the Chao Fa find you. They want your dad to fight." },
       { who: "father", text: "They want us to stay and fight. What do you think?" }
     ],
     steps: [
@@ -417,8 +417,8 @@ var SCENES = {
   mekong: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "The banks of the Mekong", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Across the river you can see the lights of Thailand. Soldiers patrol this side, so you have to cross tonight." },
-      { who: "father", text: "We can float across on bamboo, or pay that boatman if we have anything to give him." }
+      { who: "narrator", text: "Thailand's lights shine across the river. Soldiers patrol this side. You cross tonight." },
+      { who: "father", text: "We can cross on bamboo floats, or pay the boatman." }
     ],
     time: "night", weather: "none",
     cast: {
@@ -452,7 +452,7 @@ var SCENES = {
   boat: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "On the Mekong",
     lines: [
-      { who: "narrator", text: "The boatman takes the silver. Halfway across, a searchlight hits the water and someone starts shooting." },
+      { who: "narrator", text: "The boatman takes the silver. Halfway across, a searchlight hits the water. Then gunshots." },
       { who: "father", text: "We made it. This is Thailand." }
     ],
     steps: [
@@ -481,7 +481,7 @@ var SCENES = {
   swim: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "In the Mekong", set: ["lostTou"],
     lines: [
-      { who: "narrator", text: "Uncle Tou ties bamboo together, and you all kick across in the dark while gunshots crack behind you." },
+      { who: "narrator", text: "Uncle Tou ties bamboo floats. You kick across the dark river under gunfire." },
       { who: "narrator", text: "Your family makes it to Thailand. Uncle Tou doesn't." }
     ],
     steps: [
@@ -512,7 +512,7 @@ var SCENES = {
     chapter: 3, map: "river", mood: "dawn", when: "Sunrise", where: "Nong Khai, Thailand",
     lines: [
       { who: "narrator", if: "lostTou", text: "You wait on the riverbank until morning, calling Uncle Tou's name." },
-      { who: "narrator", text: "Thai police don't send you back. A truck takes you to a huge refugee camp called Ban Vinai." }
+      { who: "narrator", text: "A truck takes you to Ban Vinai, a huge refugee camp." }
     ],
     time: "night",
     steps: [
@@ -536,8 +536,8 @@ var SCENES = {
   ban_vinai: {
     chapter: 4, map: "camp", mood: "camp", when: "1976 to 1980", where: "Ban Vinai refugee camp, Thailand", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Ban Vinai is home now. You wait in line for food and water, and you can't leave the camp." },
-      { who: "mother", text: "Help me sew our story into a cloth, so people know what happened to us. Or go learn English at the camp school." }
+      { who: "narrator", text: "Ban Vinai is home now. You line up for food and can't leave." },
+      { who: "mother", text: "Help me sew our story cloth so people remember. Or go learn English." }
     ],
     time: "day", weather: "dust",
     cast: {
@@ -574,7 +574,7 @@ var SCENES = {
   interview: {
     chapter: 4, map: "camp", mood: "camp", when: "1976 to 1980", where: "Ban Vinai refugee camp, Thailand",
     lines: [
-      { who: "narrator", text: "A camp worker asks where your family wants to go. Grandma wants to wait and go home to Laos." },
+      { who: "narrator", text: "A worker asks where you'll go. Grandma wants to wait and go home." },
       { who: "father", text: "I say America. But you decide." }
     ],
     steps: [
@@ -603,9 +603,9 @@ var SCENES = {
   snow: {
     chapter: 5, map: "stpaul", mood: "snow", when: "Winter 1980", where: "St. Paul, Minnesota", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Winter 1980. Your family moves to St. Paul, Minnesota, and you've never been this cold." },
-      { who: "mother", if: "english", text: "You're the only one of us who speaks English. You'll have to help us at the doctor." },
-      { who: "mother", if: "!english", text: "None of us speak English yet. You'll have to figure out school on your own." },
+      { who: "narrator", text: "Winter 1980. Your family moves to St. Paul, Minnesota. You've never been this cold." },
+      { who: "mother", if: "english", text: "Only you speak English. You'll have to help us at the doctor." },
+      { who: "mother", if: "!english", text: "None of us speak English. You'll have to figure out school on your own." },
       { who: "father", text: "In Laos I was a soldier. Here I can't even read our mail." }
     ],
     time: "cold", weather: "snow",
@@ -636,9 +636,9 @@ var SCENES = {
   fieldtrip: {
     chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "On a field trip to Fort Snelling, your teacher says pioneers built Minnesota. Then a Dakota woman gets up to speak." },
-      { who: "narrator", text: "She says this place is Bdote, where her people come from. In 1862 the army locked about 1,600 Dakota people in a camp below this fort, and hundreds died. Then the Dakota were forced out of Minnesota." },
-      { who: "narrator", text: "Your family lost its land in Laos. Now you live on land that was taken from the Dakota." }
+      { who: "narrator", text: "At Fort Snelling, your teacher says pioneers built Minnesota. A Dakota woman speaks up." },
+      { who: "narrator", text: "She says this is Bdote. In 1862, the army jailed about 1,600 Dakota here. Many died." },
+      { who: "narrator", text: "Your family lost its land in Laos. Now you live on Dakota land." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -675,8 +675,8 @@ var SCENES = {
   land_ask: {
     chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "You ask her, “My family are refugees. Does that make us part of the problem?”" },
-      { who: "narrator", text: "She says you didn't choose to come here, but you live on Dakota land now. Learn whose land it is, and support the people who were here first." }
+      { who: "narrator", text: "You ask her, “We're refugees. Are we part of the problem?”" },
+      { who: "narrator", text: "She says you didn't choose this, but you can still stand with the Dakota." }
     ],
     steps: [
       "player walks to 12,6",
@@ -694,7 +694,7 @@ var SCENES = {
   land_quiet: {
     chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "You keep quiet, but on the bus home you wonder: can you be a refugee and a settler at the same time?" }
+      { who: "narrator", text: "You stay quiet. But you wonder: can you be a refugee and a settler?" }
     ],
     steps: [
       "player faces down",
@@ -709,8 +709,8 @@ var SCENES = {
   vincent: {
     chapter: 5, map: "stpaul", mood: "night", when: "Spring 1983", where: "Your apartment, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "Your cousin tells you about Vincent Chin, a Chinese American man beaten to death in Detroit by two autoworkers who blamed Japan for lost jobs. They got probation and a fine. No jail." },
-      { who: "narrator", text: "Asian Americans everywhere are protesting, and there's a Yellow Power meeting tonight." },
+      { who: "narrator", text: "Two autoworkers killed Vincent Chin, blaming Asians for lost jobs. They never went to jail." },
+      { who: "narrator", text: "Asian Americans everywhere are protesting. There's a Yellow Power meeting tonight." },
       { who: "father", text: "Don't make trouble. We're guests here." }
     ],
     time: "dusk", weather: "none",
@@ -744,10 +744,10 @@ var SCENES = {
   model: {
     chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", if: "joined", text: "At the meeting last spring, an organizer said Asian Americans have marched with Black, Latino and Native students since the 1960s, and that the “model minority” label is meant to keep you quiet." },
-      { who: "narrator", if: "!joined", text: "You skipped that meeting last spring, but you still have the flyer in your notebook." },
-      { who: "narrator", text: "Your teacher holds up test scores. “Our Asian students work hard and never complain. The rest of you should be more like them.”" },
-      { who: "narrator", text: "Marcus says, “So now we're the problem?” Everyone looks at you. Your teacher doesn't know your family is on welfare." }
+      { who: "narrator", if: "joined", text: "At the meeting, you learned the “model minority” label divides people of color." },
+      { who: "narrator", if: "!joined", text: "You skipped the meeting, but the flyer is still in your notebook." },
+      { who: "narrator", text: "Your teacher says, “Our Asian students work hard and never complain. Be like them.”" },
+      { who: "narrator", text: "Marcus says, “So we're the problem?” Everyone looks at you." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -788,7 +788,7 @@ var SCENES = {
   model_speak: {
     chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "You stand up. “That's not fair. My family's struggling too. Don't use me to put Marcus down.”" },
+      { who: "narrator", text: "You stand up. “That's not fair. My family's struggling too. Don't use me against Marcus.”" },
       { who: "narrator", text: "After class, you and Marcus talk in the hallway until the bell rings." }
     ],
     steps: [
@@ -833,7 +833,7 @@ var SCENES = {
       { who: "father", if: "lostTou", text: "Every New Year I set out food for Tou. I still miss him." },
       { who: "narrator", if: "listened", text: "You teach your kids that they live on Dakota land." },
       { who: "narrator", if: "joined", text: "You still go to community meetings, and now you help run them." },
-      { who: "narrator", if: "spoke", text: "You became a teacher, and you tell your students the truth about the model minority myth." },
+      { who: "narrator", if: "spoke", text: "You became a teacher. You tell students the truth about the model minority myth." },
       { who: "narrator", if: "!spoke", text: "Sometimes you still think about that day in class." },
       { who: "mother", text: "Don't ever forget where you came from." }
     ],
@@ -885,7 +885,7 @@ var SCENES = {
   end_wait: {
     chapter: 4, map: "camp", mood: "camp", when: "1980 to 1992", where: "Ban Vinai", ending: "Waiting",
     lines: [
-      { who: "narrator", text: "You stay in the camp while your neighbors leave for America. Grandma dies there in 1986." },
+      { who: "narrator", text: "Your neighbors leave for America. You stay. Grandma dies in the camp in 1986." },
       { who: "narrator", text: "Ban Vinai closes in 1992, and you still don't know where home is." }
     ],
     steps: [
@@ -908,7 +908,7 @@ var SCENES = {
     chapter: 1, map: "village", mood: "night", when: "1975 to 1980", where: "Your village", ending: "Left Behind",
     lines: [
       { who: "father", text: "I'll be back before the rice harvest. Take care of your mom." },
-      { who: "narrator", text: "Two letters come, then nothing. Years later you and your mom make it to Thailand, but you never find out what happened to him." }
+      { who: "narrator", text: "Two letters come, then nothing. You never find out what happened to him." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -963,7 +963,7 @@ var SCENES = {
     chapter: 2, map: "jungle", mood: "rain", when: "1975 and after", where: "Phou Bia", ending: "The Mountains",
     lines: [
       { who: "father", text: "We'll stay with the Chao Fa and fight for our home." },
-      { who: "narrator", text: "Decades later you're still hiding, and most of the world doesn't know you're there." }
+      { who: "narrator", text: "Decades later, you're still hiding. Most of the world doesn't know you're there." }
     ],
     steps: [
       "say 1",
@@ -977,9 +977,9 @@ var SCENES = {
 };
 
 var CONCEPTS = [
-  { name: "Refugee knowledges", week: "Week 11", text: "Refugees aren't just people bad stuff happened to. They know a lot about war and how to survive it, and they keep their history alive through stories, story cloths and their communities." },
-  { name: "Settlers of color", week: "Week 12", text: "Even if your family came here as refugees, you're still living on land that was taken from Native people. Knowing that history and backing Native people up is part of living here." },
-  { name: "Yellow Power", week: "Week 10", text: "In the late 60s, Asian Americans from all kinds of backgrounds teamed up to fight racism, push for ethnic studies, and call out the “model minority” myth." }
+  { name: "Refugee knowledges", week: "Week 11" },
+  { name: "Settlers of color", week: "Week 12" },
+  { name: "Yellow Power", week: "Week 10" }
 ];
 
 
