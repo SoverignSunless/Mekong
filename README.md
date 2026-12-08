@@ -39,7 +39,7 @@ If it's slow on a Chromebook, go to Menu > Settings and uncheck Visual effects.
 - **Characters:** add them to `CAST` in `story.js` and give them a look in `LOOKS` in `js/sprites.js`.
 - **Voice lines:** save MP3s in `audio/` with the names from `script.html`, then set `AUDIO.enabled = true` in `story.js`.
 
-After changing `story.js` or a map, run `node tools/check_story.js`. It plays every route and tells you if a line, a step or a character position is wrong (like someone standing in a wall or a step the game won't understand).
+After changing `story.js` or a map, run `node tools/check_story.js`. It plays every route and tells you if a line is over 12 words, or if a step or a character position is wrong (like someone standing in a wall or a step the game won't understand).
 
 If a scene's map isn't made yet, the game shows "To be continued".
 
@@ -48,5 +48,5 @@ Anything pushed to `main` goes live at the link above in a minute or two. You ca
 
 ## What's done
 - All 5 chapters are playable: the village, the airfield, the jungle, the Mekong crossing, Ban Vinai camp, and St. Paul (the apartment, Fort Snelling and the classroom).
-- All 6 endings: Left Behind, Caught, The Mountains, Waiting, A New Language and Where You're From.
+- All 5 endings: Left Behind, The Mountains, Waiting, A New Language and Where You're From.
 - Every place has its own background sound. You can turn it off in Settings.

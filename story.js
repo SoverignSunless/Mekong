@@ -2,7 +2,7 @@
   Across the Mekong - the script
 
   Everything players read or hear is in this file. Change any line here and the
-  game picks it up. Keep lines short (one or two sentences).
+  game picks it up. Keep lines short: 12 words at most. tools/check_story.js warns about longer ones.
 
   Scenes
     chapter, when, where   shown on the chapter card
@@ -11,7 +11,7 @@
                            if: "silver" = only if that flag is on, "!silver" = only if it's off
                            talk: "grandma" = only plays if the player talks to her (or looks
                            at a place: fire, garden, rice, home, bamboo)
-                           flags: silver, rice, lostTou, english, cloth, listened, joined, spoke
+                           flags: silver, rice, lostTou, english, cloth, listened, spoke
     set                    flags that turn on when the scene starts
     note                   the "What really happened" panel
     choices                to = next scene, set = flags, needs = locked without a flag,
@@ -54,7 +54,10 @@ var CREDITS = [
 var CAST = {
   narrator: { name: "",    actor: "Aminah" },
   father:   { name: "Dad", actor: "Caleb" },
-  mother:   { name: "Mom", actor: "Treasure" }
+  mother:   { name: "Mom", actor: "Treasure" },
+  // no actor = text only, nobody records these
+  boatman:  { name: "Fisherman", actor: "" },
+  police:   { name: "Thai official", actor: "" }
 };
 
 var CHAPTERS = {
@@ -74,16 +77,16 @@ var SCENES = {
   village: {
     chapter: 1, map: "village", mood: "fire", when: "May 1975", where: "A Hmong village near Long Tieng, Laos", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Laos, 1975. You're ten, and your Hmong family lives in a mountain village." },
-      { who: "narrator", text: "Your dad fought in America's secret war. Now the communists want to punish him." },
-      { who: "father", text: "The Americans are flying people out of Long Tieng. Maybe they'll take us." },
+      { who: "narrator", text: "Laos, 1975. You're ten. Your Hmong family lives in a mountain village." },
+      { who: "narrator", text: "Your dad fought in America's secret war. Now the communists have won." },
+      { who: "father", text: "American planes are leaving Long Tieng. Maybe they'll take us." },
       { who: "mother", text: "Grandma can't run. Whatever we do, we do it together." },
       { who: "father", text: "What do you think we should do?" },
       { who: "narrator", talk: "grandma", text: "Grandma pats the spot next to her by the fire." },
-      { who: "mother", talk: "mother", text: "Shh, Mai's asleep. Don't wake her up." },
+      { who: "mother", talk: "mother", text: "Shh, Maiv's asleep. Don't wake her up." },
       { who: "narrator", talk: "tou", text: "Uncle Tou is packing rice and a blanket, just in case." },
       { who: "narrator", talk: "fire", text: "There's rice cooking over the fire." },
-      { who: "mother", talk: "garden", text: "That's my garden. Mustard greens and squash. Don't pick my peppers again." },
+      { who: "mother", talk: "garden", text: "My mustard greens and squash. Don't pick my peppers again." },
       { who: "narrator", talk: "rice", text: "The rice paddies your family has farmed for years." },
       { who: "narrator", talk: "home", text: "Your house. Your dad built it before you were born." },
       { who: "narrator", talk: "bamboo", text: "Bamboo. Uncle Tou makes baskets out of it." }
@@ -124,9 +127,11 @@ var SCENES = {
   airfield: {
     chapter: 1, map: "airfield", mood: "dust", when: "May 14, 1975", where: "Long Tieng airfield",
     lines: [
-      { who: "narrator", text: "Thousands of people crowd the runway. Everyone rushes at each plane that lands." },
+      { who: "narrator", text: "Thousands of people rush at every plane that lands." },
       { who: "mother", text: "Grandma fell! Somebody help her!" },
-      { who: "father", text: "Hurry! The door's still open!" }
+      { who: "father", text: "Hurry! The door's still open!" },
+      { who: "narrator", text: "You help Grandma up. By then, the plane is gone." },
+      { who: "father", text: "No more planes are coming. They left the rest of us behind." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -154,52 +159,14 @@ var SCENES = {
       "say 2",
       "father walks to 17,12",
       "father faces player",
-      "say 3"
+      "say 3",
+      "player faces down",
+      "plane takes off",
+      "say 4-5"
     ],
     note: { title: "The Long Tieng airlift", text: [
       "In May 1975, planes flew people from Long Tieng, the CIA's secret base, to Thailand. Somewhere between 1,000 and 3,000 people got out.",
-      "Tens of thousands of people were left behind."
-    ] },
-    choices: [
-      { label: "Run for the plane", to: "airfield_push", default: true },
-      { label: "Help Grandma", to: "airfield_help" }
-    ]
-  },
-
-  airfield_push: {
-    chapter: 1, map: "airfield", mood: "dust", when: "May 14, 1975", where: "Long Tieng airfield",
-    lines: [
-      { who: "narrator", text: "You get close enough to feel the propeller wind. Then the door slams shut." },
-      { who: "father", text: "No more planes are coming. They left the rest of us behind." }
-    ],
-    steps: [
-      "player walks to 16,12",
-      "player faces up",
-      "say 1",
-      "plane takes off",
-      "father faces player",
-      "say 2"
-    ],
-    note: { title: "Who got a seat", text: [
-      "Most seats went to officers and their families. Regular families had to escape on foot."
-    ] },
-    next: "road"
-  },
-
-  airfield_help: {
-    chapter: 1, map: "airfield", mood: "dust", when: "May 14, 1975", where: "Long Tieng airfield",
-    lines: [
-      { who: "narrator", text: "You help Grandma up. By the time she's standing, the plane is gone." },
-      { who: "father", text: "No more planes are coming. They left the rest of us behind." }
-    ],
-    steps: [
-      "player faces down",
-      "say 1",
-      "plane takes off",
-      "father faces player",
-      "say 2"
-    ],
-    note: { title: "Staying together", text: [
+      "Most seats went to officers and their families. Tens of thousands of people were left behind and had to escape on foot.",
       "Families with elders and little kids moved slower. Over and over, they had to decide whether to stay together."
     ] },
     next: "road"
@@ -208,9 +175,9 @@ var SCENES = {
   wait: {
     chapter: 1, map: "village", mood: "night", when: "Autumn 1975", where: "Your village",
     lines: [
-      { who: "narrator", text: "Soldiers bring a list. Everyone who helped the Americans must go to “seminar.”" },
+      { who: "narrator", text: "Soldiers bring a list. Everyone who helped America must go to “seminar.”" },
       { who: "mother", text: "They put your dad's name on the list." },
-      { who: "father", text: "Men from the next village went to seminar. None of them came back." }
+      { who: "father", text: "Men from the next village went to seminar. None came back." }
     ],
     time: "night", weather: "embers",
     cast: {
@@ -250,7 +217,7 @@ var SCENES = {
   road: {
     chapter: 2, map: "jungle", mood: "dust", when: "Late May 1975", where: "The road to Vientiane", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Thousands of Hmong families walk toward Thailand. At Hin Heup bridge, soldiers open fire." },
+      { who: "narrator", text: "Hmong families walk toward Thailand. At Hin Heup bridge, soldiers open fire." },
       { who: "father", text: "We can't use the roads anymore." }
     ],
     time: "dusk", weather: "none",
@@ -280,16 +247,13 @@ var SCENES = {
       "Soldiers fired on a large group of Hmong walking toward Vientiane at the Hin Heup bridge. Reports on how many died are different.",
       "After this, families had to escape in secret, through the jungle at night."
     ] },
-    choices: [
-      { label: "Go home and plan an escape", to: "pack", default: true },
-      { label: "Run into the jungle now", to: "jungle" }
-    ]
+    next: "pack"
   },
 
   pack: {
     chapter: 2, map: "village", mood: "fire", when: "Night", where: "Your house",
     lines: [
-      { who: "father", text: "We'll walk the mountains at night for weeks. Only bring what you can carry." },
+      { who: "father", text: "We'll walk at night for weeks. Only bring what you can carry." },
       { who: "mother", text: "We have room for one more thing. You pick." }
     ],
     time: "night", weather: "none",
@@ -320,10 +284,11 @@ var SCENES = {
     lines: [
       { who: "narrator", text: "You hide by day and walk at night, through rain and leeches." },
       { who: "mother", if: "rice", text: "The rice is running low. Everyone gets a handful tonight." },
-      { who: "mother", if: "!rice", text: "There's barely any food left, and Mai won't stop crying." },
-      { who: "narrator", text: "When soldiers get close, adults give babies a little opium to keep them quiet." },
-      { who: "father", text: "Uncle Tou knows which plants are safe. It's slow, but nobody sees us." }
-    ], weather: "rain",
+      { who: "mother", if: "!rice", text: "There's barely any food left, and Maiv won't stop crying." },
+      { who: "narrator", text: "Near soldiers, adults give babies a little opium to keep them quiet." },
+      { who: "father", text: "Uncle Tou knows which plants we can eat. Nobody sees us." },
+      { who: "mother", text: "Shh. Soldiers are right below us. Don't move." }
+    ],
     time: "night", weather: "rain",
     cast: {
       player: [17, 6, "left"],
@@ -339,32 +304,14 @@ var SCENES = {
       "tou walks to 12,5",
       "tou faces left",
       "father faces left",
-      "say 5"
-    ],
-    note: { title: "The walk", text: [
-      "Escaping through the jungle could take weeks or months. People died from hunger, sickness and gunfire.",
-      "Many survivors say babies were given small amounts of opium to keep them quiet near soldiers. It was a desperate choice, and some babies didn't survive it.",
-      "Hmong families were mountain farmers who knew the forest really well. That knowledge kept a lot of people alive."
-    ] },
-    next: "patrol"
-  },
-
-
-
-  patrol: {
-    chapter: 2, map: "jungle", mood: "night", when: "Before dawn", where: "A ridge above the trail",
-    lines: [
-      { who: "mother", text: "Shh. Soldiers are right below us. Don't move." }
-    ],
-    time: "night", weather: "rain",
-    cast: {
-      player: [14, 12, "down"],
-      father: [15, 12, "down"],
-      mother: [13, 12, "down"],
-      grandma: [12, 12, "down"],
-      tou: [16, 12, "down"]
-    },
-    steps: [
+      "say 5",
+      "fade out",
+      "player appears at 14,12 facing down",
+      "father appears at 15,12 facing down",
+      "mother appears at 13,12 facing down",
+      "grandma appears at 12,12 facing down",
+      "tou appears at 16,12 facing down",
+      "camera follows player",
       "fade in",
       "soldier appears at 24,18 facing up",
       "soldier2 appears at 24,19 facing up",
@@ -373,28 +320,28 @@ var SCENES = {
       "soldier2 walks to 21,15",
       "soldier faces up",
       "camera follows player",
-      "say 1"
+      "say 6",
+      "soldier walks to 24,18",
+      "soldier leaves",
+      "soldier2 walks to 24,19",
+      "soldier2 leaves"
     ],
-    note: { title: "Soldiers on the trails", text: [
-      "Soldiers watched the routes to the Mekong. Families who got caught were sent back, and men were sometimes sent to camps or shot."
+    note: { title: "The walk", text: [
+      "Escaping through the jungle could take weeks or months. People died from hunger, sickness and gunfire.",
+      "Many survivors say babies were given small amounts of opium to keep them quiet near soldiers. It was a desperate choice, and some babies didn't survive it.",
+      "Hmong families were mountain farmers who knew the forest really well. That knowledge kept a lot of people alive.",
+      "Soldiers watched the trails to the Mekong. Families who got caught were sent back, and men were sometimes sent to camps or shot. Some families tried two or three times before they made it."
     ] },
-    choices: [
-      { label: "Lie still", to: "chaofa", default: true },
-      { label: "Run uphill", to: "end_captured" }
-    ]
+    next: "chaofa"
   },
 
   chaofa: {
     chapter: 2, map: "jungle", mood: "rain", when: "The next day", where: "High in the mountains",
     lines: [
-      { who: "narrator", text: "Hmong fighters called the Chao Fa find you. They want your dad to fight." },
+      { who: "narrator", text: "Hmong fighters called the Chao Fa find you. They need your dad." },
       { who: "father", text: "They want us to stay and fight. What do you think?" }
     ],
     steps: [
-      "soldier walks to 24,18",
-      "soldier leaves",
-      "soldier2 walks to 24,19",
-      "soldier2 leaves",
       "fighter appears at 18,10 facing left",
       "fighter2 appears at 19,10 facing left",
       "fighter walks to 17,11",
@@ -417,8 +364,9 @@ var SCENES = {
   mekong: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "The banks of the Mekong", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Thailand's lights shine across the river. Soldiers patrol this side. You cross tonight." },
-      { who: "father", text: "We can cross on bamboo floats, or pay the boatman." }
+      { who: "narrator", text: "Thailand's lights shine across the river. Soldiers patrol this side." },
+      { who: "narrator", text: "People are wading in. You tug Mom's sleeve. “How do we cross?”" },
+      { who: "narrator", text: "Mom says nothing. She's looking at a fisherman with a boat." }
     ],
     time: "night", weather: "none",
     cast: {
@@ -436,41 +384,58 @@ var SCENES = {
       "wait 1",
       "camera follows player",
       "say 1",
-      "father faces player",
-      "say 2"
+      "player faces mother",
+      "say 2",
+      "mother faces boatman",
+      "camera pans to 16,13",
+      "say 3",
+      "camera follows player"
     ],
     note: { title: "Crossing the Mekong", text: [
       "The Mekong River was the last thing between Laos and Thailand. People crossed on bamboo floats, inner tubes or rafts, or paid boatmen.",
       "Guards shot at people in the water, and many people drowned."
     ] },
     choices: [
-      { label: "Pay the boatman", to: "boat", needs: "silver", locked: "You have nothing to pay him with" },
-      { label: "Swim with bamboo floats", to: "swim", default: true }
+      { label: "“Mom, the boat is safer, isn't it?”", to: "boat", needs: "silver", locked: "You have nothing to pay him with" },
+      { label: "“Mom, shouldn't we stay with everyone else?”", to: "swim", default: true }
     ]
   },
 
   boat: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "On the Mekong",
     lines: [
-      { who: "narrator", text: "The boatman takes the silver. Halfway across, a searchlight hits the water. Then gunshots." },
-      { who: "father", text: "We made it. This is Thailand." }
+      { who: "mother", text: "Sir, please, can you take us across the river?" },
+      { who: "boatman", text: "It's late, and soldiers are everywhere." },
+      { who: "narrator", text: "Mom holds out Grandma's silver. The fisherman sighs." },
+      { who: "boatman", text: "…Alright. Get in, keep your heads down, and stay quiet." },
+      { who: "narrator", text: "You look back. Your neighbors are wading in without a boat." },
+      { who: "narrator", text: "You fall asleep. Gunshots wake you, but Mom holds your head down." },
+      { who: "narrator", text: "Just before dawn, the boat stops on the far shore." },
+      { who: "father", text: "We made it. This is Thailand." },
+      { who: "boatman", text: "Walk that way. People there will take you in. Be safe." }
     ],
     steps: [
-      "father walks to 16,13",
-      "boatman faces left",
+      "mother walks to 16,13",
+      "boatman faces mother",
+      "mother faces boatman",
+      "say 1-5",
       "fade out",
       "shake",
-      "say 1",
+      "say 6",
       "player appears at 14,5 facing up",
       "father appears at 15,5 facing up",
       "mother appears at 13,5 facing up",
       "grandma appears at 14,4 facing up",
       "tou appears at 16,5 facing up",
-      "boatman leaves",
+      "boatman appears at 12,5 facing right",
       "searchlight off",
       "camera follows player",
       "fade in",
-      "say 2"
+      "say 7-8",
+      "mother faces boatman",
+      "boatman faces mother",
+      "say 9",
+      "boatman leaves"
     ],
     note: { title: "Paying to cross", text: [
       "Some boatmen were honest. Others took the money and then left people in the river or turned them in."
@@ -481,13 +446,21 @@ var SCENES = {
   swim: {
     chapter: 3, map: "river", mood: "river", when: "Night", where: "In the Mekong", set: ["lostTou"],
     lines: [
-      { who: "narrator", text: "Uncle Tou ties bamboo floats. You kick across the dark river under gunfire." },
+      { who: "narrator", text: "Families rope themselves together. Mom ties Maiv and you to her." },
+      { who: "mother", text: "Stay close. Hold on tight to me and the rope." },
+      { who: "narrator", text: "You whisper, “Mom, I'm scared.”" },
+      { who: "mother", text: "It's alright. Just hold on to me. Can you do that?" },
+      { who: "narrator", text: "The current pulls hard. Gunshots crack across the water." },
       { who: "narrator", text: "Your family makes it to Thailand. Uncle Tou doesn't." }
     ],
     steps: [
+      "mother faces player",
+      "say 1-2",
+      "player faces mother",
+      "say 3-4",
       "tou walks to 13,14",
       "tou faces up",
-      "say 1",
+      "say 5",
       "fade out",
       "shake",
       "shake",
@@ -500,7 +473,7 @@ var SCENES = {
       "searchlight off",
       "camera follows player",
       "fade in",
-      "say 2"
+      "say 6"
     ],
     note: { title: "Lost in the river", text: [
       "No one knows how many people died crossing the Mekong. Almost every family that crossed lost someone, and many never found out what happened to them."
@@ -512,7 +485,9 @@ var SCENES = {
     chapter: 3, map: "river", mood: "dawn", when: "Sunrise", where: "Nong Khai, Thailand",
     lines: [
       { who: "narrator", if: "lostTou", text: "You wait on the riverbank until morning, calling Uncle Tou's name." },
-      { who: "narrator", text: "A truck takes you to Ban Vinai, a huge refugee camp." }
+      { who: "narrator", text: "Thai guards take you to a camp. Their language sounds almost familiar." },
+      { who: "police", text: "Stay inside the fences. We will find somewhere to send you." },
+      { who: "narrator", text: "Weeks later, a truck takes you to Ban Vinai refugee camp." }
     ],
     time: "night",
     steps: [
@@ -522,8 +497,11 @@ var SCENES = {
       "say 1",
       "police appears at 22,3 facing left",
       "police walks to 16,3",
-      "police faces player",
-      "say 2"
+      "police faces mother",
+      "mother faces police",
+      "say 2-3",
+      "police leaves",
+      "say 4"
     ],
     note: { title: "Arriving in Thailand", text: [
       "Thailand called the refugees illegal immigrants, but it let the UN help run refugee camps. Sometimes refugees were pushed back across the border."
@@ -536,8 +514,8 @@ var SCENES = {
   ban_vinai: {
     chapter: 4, map: "camp", mood: "camp", when: "1976 to 1980", where: "Ban Vinai refugee camp, Thailand", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Ban Vinai is home now. You line up for food and can't leave." },
-      { who: "mother", text: "Help me sew our story cloth so people remember. Or go learn English." }
+      { who: "narrator", text: "Ban Vinai is home. You line up for food and can't leave." },
+      { who: "mother", text: "Help me sew our story cloth so we remember. Or learn English." }
     ],
     time: "day", weather: "dust",
     cast: {
@@ -574,7 +552,7 @@ var SCENES = {
   interview: {
     chapter: 4, map: "camp", mood: "camp", when: "1976 to 1980", where: "Ban Vinai refugee camp, Thailand",
     lines: [
-      { who: "narrator", text: "A worker asks where you'll go. Grandma wants to wait and go home." },
+      { who: "narrator", text: "A worker asks where you'll go. Grandma wants to go back home." },
       { who: "father", text: "I say America. But you decide." }
     ],
     steps: [
@@ -603,10 +581,10 @@ var SCENES = {
   snow: {
     chapter: 5, map: "stpaul", mood: "snow", when: "Winter 1980", where: "St. Paul, Minnesota", topic: "Refugee knowledges",
     lines: [
-      { who: "narrator", text: "Winter 1980. Your family moves to St. Paul, Minnesota. You've never been this cold." },
+      { who: "narrator", text: "Winter 1980. You move to St. Paul. You've never been this cold." },
       { who: "mother", if: "english", text: "Only you speak English. You'll have to help us at the doctor." },
-      { who: "mother", if: "!english", text: "None of us speak English. You'll have to figure out school on your own." },
-      { who: "father", text: "In Laos I was a soldier. Here I can't even read our mail." }
+      { who: "mother", if: "!english", text: "None of us speak English. You'll have to figure out school alone." },
+      { who: "father", text: "In Laos I was a soldier. Here I can't read our mail." }
     ],
     time: "cold", weather: "snow",
     cast: {
@@ -636,9 +614,9 @@ var SCENES = {
   fieldtrip: {
     chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "At Fort Snelling, your teacher says pioneers built Minnesota. A Dakota woman speaks up." },
-      { who: "narrator", text: "She says this is Bdote. In 1862, the army jailed about 1,600 Dakota here. Many died." },
-      { who: "narrator", text: "Your family lost its land in Laos. Now you live on Dakota land." }
+      { who: "narrator", text: "Your teacher says pioneers built Minnesota. A Dakota woman speaks up." },
+      { who: "narrator", text: "“This is Bdote. In 1862, 1,600 Dakota were jailed here. Many died.”" },
+      { who: "narrator", text: "Your family lost its land in Laos. Now you're on Dakota land." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -676,7 +654,7 @@ var SCENES = {
     chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
       { who: "narrator", text: "You ask her, “We're refugees. Are we part of the problem?”" },
-      { who: "narrator", text: "She says you didn't choose this, but you can still stand with the Dakota." }
+      { who: "narrator", text: "“You didn't choose this,” she says. “But you can stand with us.”" }
     ],
     steps: [
       "player walks to 12,6",
@@ -694,7 +672,7 @@ var SCENES = {
   land_quiet: {
     chapter: 5, map: "fort", mood: "city", when: "Spring 1981", where: "Fort Snelling, Minnesota", topic: "Settlers of color",
     lines: [
-      { who: "narrator", text: "You stay quiet. But you wonder: can you be a refugee and a settler?" }
+      { who: "narrator", text: "You stay quiet. But can you be a refugee and a settler?" }
     ],
     steps: [
       "player faces down",
@@ -709,8 +687,8 @@ var SCENES = {
   vincent: {
     chapter: 5, map: "stpaul", mood: "night", when: "Spring 1983", where: "Your apartment, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "Two autoworkers killed Vincent Chin, blaming Asians for lost jobs. They never went to jail." },
-      { who: "narrator", text: "Asian Americans everywhere are protesting. There's a Yellow Power meeting tonight." },
+      { who: "narrator", text: "Two autoworkers killed Vincent Chin, blaming Asians for lost jobs." },
+      { who: "narrator", text: "They never went to jail. There's a Yellow Power meeting tonight." },
       { who: "father", text: "Don't make trouble. We're guests here." }
     ],
     time: "dusk", weather: "none",
@@ -733,20 +711,14 @@ var SCENES = {
       "In 1968, students at UC Berkeley formed the Asian American Political Alliance and made the name “Asian American” popular instead of “Oriental.” Inspired by Black Power, they called their movement Yellow Power.",
       "In 1968 and 1969, Asian American, Black, Latino and Native students went on strike at San Francisco State and UC Berkeley. That led to the first college of Ethnic Studies."
     ] },
-    choices: [
-      { label: "Go to the meeting", to: "model", set: ["joined"], default: true },
-      { label: "Stay home", to: "model" }
-    ]
+    next: "model"
   },
-
-
 
   model: {
     chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", if: "joined", text: "At the meeting, you learned the “model minority” label divides people of color." },
-      { who: "narrator", if: "!joined", text: "You skipped the meeting, but the flyer is still in your notebook." },
-      { who: "narrator", text: "Your teacher says, “Our Asian students work hard and never complain. Be like them.”" },
+      { who: "narrator", text: "You went anyway. You learned how “model minority” divides people of color." },
+      { who: "narrator", text: "“Be like our Asian students,” your teacher says. “They never complain.”" },
       { who: "narrator", text: "Marcus says, “So we're the problem?” Everyone looks at you." }
     ],
     time: "day", weather: "none",
@@ -766,14 +738,14 @@ var SCENES = {
     },
     steps: [
       "fade in",
-      "say 1-2",
+      "say 1",
       "teacher walks to 9,2",
       "teacher faces down",
-      "say 3",
+      "say 2",
       "crowd3 faces player",
       "crowd6 faces player",
       "marcus faces player",
-      "say 4"
+      "say 3"
     ],
     note: { title: "The model minority myth", text: [
       "The “model minority” idea took off in 1966 with a New York Times Magazine article about Japanese Americans. Politicians used it to say Black Americans just needed to work harder, which hid racism.",
@@ -788,8 +760,8 @@ var SCENES = {
   model_speak: {
     chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "You stand up. “That's not fair. My family's struggling too. Don't use me against Marcus.”" },
-      { who: "narrator", text: "After class, you and Marcus talk in the hallway until the bell rings." }
+      { who: "narrator", text: "You stand up. “Don't use me against Marcus. My family struggles too.”" },
+      { who: "narrator", text: "After class, you and Marcus talk until the bell rings." }
     ],
     steps: [
       "say 1",
@@ -810,7 +782,7 @@ var SCENES = {
   model_quiet: {
     chapter: 5, map: "classroom", mood: "city", when: "Fall 1983", where: "Your high school, St. Paul", topic: "Yellow Power",
     lines: [
-      { who: "narrator", text: "You stay quiet. Marcus stops sitting near you, and you wish you'd said something." }
+      { who: "narrator", text: "You stay quiet. Marcus stops sitting near you. You wish you'd spoken." }
     ],
     steps: [
       "marcus walks to 3,8",
@@ -830,10 +802,10 @@ var SCENES = {
     lines: [
       { who: "narrator", text: "Years later, you're raising your own kids in St. Paul." },
       { who: "narrator", if: "cloth", text: "Your mom's story cloth hangs in your living room." },
-      { who: "father", if: "lostTou", text: "Every New Year I set out food for Tou. I still miss him." },
+      { who: "father", if: "lostTou", text: "Every New Year I set out food for Tou. I miss him." },
       { who: "narrator", if: "listened", text: "You teach your kids that they live on Dakota land." },
-      { who: "narrator", if: "joined", text: "You still go to community meetings, and now you help run them." },
-      { who: "narrator", if: "spoke", text: "You became a teacher. You tell students the truth about the model minority myth." },
+      { who: "narrator", text: "You still go to community meetings, and now you help run them." },
+      { who: "narrator", if: "spoke", text: "You became a teacher. You call out the model minority myth." },
       { who: "narrator", if: "!spoke", text: "Sometimes you still think about that day in class." },
       { who: "mother", text: "Don't ever forget where you came from." }
     ],
@@ -861,8 +833,8 @@ var SCENES = {
     chapter: 4, map: "france", mood: "city", when: "1980", where: "Paris, France", ending: "A New Language",
     lines: [
       { who: "mother", text: "France is our home now. We'll all have to learn French." },
-      { who: "narrator", text: "In school you find out France used to rule Laos as a colony." },
-      { who: "narrator", if: "lostTou", text: "You write to the camp every year about Uncle Tou. There's never any news." }
+      { who: "narrator", text: "In school you learn France once ruled Laos as a colony." },
+      { who: "narrator", if: "lostTou", text: "Each year you write the camp about Uncle Tou. No news comes." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -885,8 +857,8 @@ var SCENES = {
   end_wait: {
     chapter: 4, map: "camp", mood: "camp", when: "1980 to 1992", where: "Ban Vinai", ending: "Waiting",
     lines: [
-      { who: "narrator", text: "Your neighbors leave for America. You stay. Grandma dies in the camp in 1986." },
-      { who: "narrator", text: "Ban Vinai closes in 1992, and you still don't know where home is." }
+      { who: "narrator", text: "Your neighbors leave for America. Grandma dies in the camp in 1986." },
+      { who: "narrator", text: "Ban Vinai closes in 1992. You still don't know where home is." }
     ],
     steps: [
       "say 1",
@@ -908,7 +880,7 @@ var SCENES = {
     chapter: 1, map: "village", mood: "night", when: "1975 to 1980", where: "Your village", ending: "Left Behind",
     lines: [
       { who: "father", text: "I'll be back before the rice harvest. Take care of your mom." },
-      { who: "narrator", text: "Two letters come, then nothing. You never find out what happened to him." }
+      { who: "narrator", text: "Two letters come, then nothing. You never learn what happened to him." }
     ],
     time: "day", weather: "none",
     cast: {
@@ -941,29 +913,11 @@ var SCENES = {
     ] }
   },
 
-  end_captured: {
-    chapter: 2, map: "jungle", mood: "night", when: "1975", where: "On the trail", ending: "Caught",
-    lines: [
-      { who: "narrator", text: "Soldiers catch your family and send your dad to a re-education camp." },
-      { who: "narrator", text: "Two years later, you and your mom try to escape again." }
-    ],
-    steps: [
-      "shake",
-      "wait 0.5",
-      "fade out",
-      "say 1",
-      "say 2"
-    ],
-    note: { title: "Trying again", text: [
-      "Lots of families got caught the first time. Some tried two or three times before they made it to Thailand. Others never got another chance."
-    ] }
-  },
-
   end_jungle: {
     chapter: 2, map: "jungle", mood: "rain", when: "1975 and after", where: "Phou Bia", ending: "The Mountains",
     lines: [
       { who: "father", text: "We'll stay with the Chao Fa and fight for our home." },
-      { who: "narrator", text: "Decades later, you're still hiding. Most of the world doesn't know you're there." }
+      { who: "narrator", text: "Decades later, you're still hiding. Most people don't know you're there." }
     ],
     steps: [
       "say 1",

@@ -54,7 +54,7 @@ tr[hidden] { display: none; }
 <script>
 (function () {
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var FLAG = { silver: "took the silver", rice: "took the rice", lostTou: "Uncle Tou was lost", english: "learned English", cloth: "sewed the story cloth", listened: "asked the question", joined: "went to the meeting", spoke: "spoke up" };
+  var FLAG = { silver: "took the silver", rice: "took the rice", lostTou: "Uncle Tou was lost", english: "learned English", cloth: "sewed the story cloth", listened: "asked the question", spoke: "spoke up" };
   function condText(c) { if (!c) return ""; var neg = c[0] === "!", f = neg ? c.slice(1) : c; return '<span class="cond">only if ' + (neg ? "you did NOT " : "you ") + esc(FLAG[f] || f) + "</span>"; }
   var counts = {}, total = 0, html = "";
   Object.keys(SCENES).forEach(function (id) {
@@ -62,7 +62,9 @@ tr[hidden] { display: none; }
     html += '<section class="scene"><header><span class="id">' + id + "</span><h2>" + esc(s.ending ? "Ending: " + s.ending : "Ch. " + s.chapter + " · " + CHAPTERS[s.chapter]) + '</h2><span class="meta">' + esc(s.where + " · " + s.when) + (s.topic ? " · " + esc(s.topic) : "") + "</span></header>";
     html += '<div class="tbl"><table><thead><tr><th>File</th><th>Who</th><th>Line</th></tr></thead><tbody>';
     s.lines.forEach(function (l, i) {
-      var c = CAST[l.who] || { name: l.who, actor: "?" }; total++;
+      var c = CAST[l.who] || { name: l.who, actor: "?" };
+      if (!c.actor) return; // text only, nothing to record
+      total++;
       counts[c.actor] = (counts[c.actor] || 0) + 1;
       html += '<tr data-actor="' + esc(c.actor) + '"><td class="file">' + id + "-" + (i + 1) + (AUDIO.ext || ".mp3") + '</td><td class="who a-' + esc(c.actor) + '">' + esc(c.name || "Narrator") + "<small>" + esc(c.actor) + "</small></td><td>" + esc(l.text) + condText(l.if) + (l.talk ? '<span class="cond">optional: when the player checks ' + esc((CAST[l.talk] && CAST[l.talk].name) || l.talk) + "</span>" : "") + "</td></tr>";
     });

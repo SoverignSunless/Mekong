@@ -763,7 +763,7 @@
       dlg.pages = paginate(line.text);
       dlg.page = 0; dlg.shown = 0; dlg.acc = 0;
       showPage();
-      if (n) playVoice(S.scene, n);
+      if (n) { if ((CAST[line.who] || {}).actor) playVoice(S.scene, n); else stopVoice(); }
     });
   }
   function showStatic(text) {

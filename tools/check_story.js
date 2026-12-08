@@ -47,6 +47,8 @@ for (const id in SCENES) {
   const s = SCENES[id];
   if (!s.note || !s.note.title || !s.note.text || !s.note.text.length) bad(id, "no history note");
   s.lines.forEach((l, i) => { if (!CAST[l.who]) bad(id, "line " + (i + 1) + " is said by " + l.who + ", who isn't in CAST"); });
+  // keep lines short so they fit the dialogue box on a phone
+  s.lines.forEach((l, i) => { const w = l.text.split(/\s+/).filter(Boolean).length; if (w > 12) bad(id, "line " + (i + 1) + " has " + w + " words (keep it to 12)"); });
   if (!s.choices && !s.next && !s.ending) bad(id, "doesn't lead anywhere (no choices, next or ending)");
   (s.choices || []).forEach(c => { if (!SCENES[c.to]) bad(id, "a choice goes to " + c.to + ", which doesn't exist"); else edges.push([id, c.to]); });
   if (s.next) { if (!SCENES[s.next]) bad(id, "next goes to " + s.next + ", which doesn't exist"); else edges.push([id, s.next]); }
