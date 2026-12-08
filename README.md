@@ -25,7 +25,7 @@ If it's slow on a Chromebook, go to Menu > Settings and uncheck Visual effects.
 - `story.js` - all the dialogue, choices and history notes (instructions at the top)
 - `js/maps.js` - the maps
 - `js/sprites.js` - characters, tiles and colors
-- `js/ui.js` - the story-cloth frames, buttons, icons and title lettering, all drawn in code
+- `js/ui.js` - the plain box frames, buttons, icons and title lettering, all drawn in code
 - `js/engine.js` - how the game runs
 - `js/font.js` - the pixel font (made by `tools/build_font.py`)
 - `tools/check_story.js` - checks the script and maps for mistakes

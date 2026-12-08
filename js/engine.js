@@ -700,8 +700,8 @@
     root.setProperty("--fs", fs + "px");
     root.setProperty("--fsL", (fs + 10) + "px");
     root.setProperty("--s", s);
-    root.setProperty("--below", Math.round(fy + fh + 4 * u) + "px"); // bottom of the game screen and its stitched band
-    var dlg = $("dlg"), lineH = Math.round(fs * 1.4), dlgH = lineH * 3 + Math.round(u * 20);
+    root.setProperty("--below", Math.round(fy + fh + 4 * u) + "px"); // bottom of the game screen and the band around it
+    var dlg = $("dlg"), lineH = Math.round(fs * 1.4), dlgH = lineH * 3 + Math.round(u * 16);
     var dlgTop = Math.round(fy + fh + u * 5 + fs + 4);
     if (portrait) {
       dlg.style.left = "8px"; dlg.style.width = (vw - 16) + "px"; dlg.style.top = dlgTop + "px"; dlg.style.bottom = "auto";
@@ -715,9 +715,13 @@
     ch.style.right = (portrait ? (vw - fx - fw + inset) : (vw - fx - fw + Math.round(4 * s))) + "px"; ch.style.bottom = chBottom + "px";
     ch.style.maxWidth = (portrait ? fw - inset * 2 : Math.round(vw * 0.92)) + "px";
     var gl = $("goal"); gl.style.left = (fx + Math.round(4 * s)) + "px"; gl.style.top = (fy + Math.round(4 * s)) + "px";
-    var cd = $("card");
+    var cd = $("card"), hudBottom = 6 + Math.max(44, Math.round(u * 13));
     if (portrait) { cd.style.left = "8px"; cd.style.top = (dlgTop + dlgH + 18) + "px"; cd.style.maxWidth = (vw - 16) + "px"; }
-    else { cd.style.left = (fx + Math.round(6 * s)) + "px"; cd.style.top = (fy + Math.round(18 * s)) + "px"; cd.style.maxWidth = (fw - Math.round(12 * s)) + "px"; }
+    else {
+      // below the two buttons in the top corner, so a long place name can't run under them
+      cd.style.left = (fx + Math.round(6 * s)) + "px"; cd.style.top = (fy + Math.max(Math.round(18 * s), hudBottom + Math.round(2 * u))) + "px";
+      cd.style.maxWidth = (fw - Math.round(12 * s)) + "px";
+    }
     // on a small game screen (a phone held sideways) the place name uses the normal text size so the card fits
     root.setProperty("--fsCard", (!portrait && s <= 2 ? fs : fs + 10) + "px");
     var hud = $("hud"); hud.style.right = (vw - fx - fw + 6) + "px"; hud.style.top = (fy + 6) + "px";
@@ -819,7 +823,12 @@
     m.move = function (d) {
       var n = m.i;
       for (var k = 0; k < m.items.length; k++) { n = (n + d + m.items.length) % m.items.length; if (!m.items[n].disabled) break; }
-      if (n !== m.i) { m.i = n; SFX.move(); m.render(); }
+      if (n !== m.i) {
+        m.i = n; SFX.move(); m.render();
+        // on a screen taller than the window (a long ending), keep the cursor in view
+        var sel = listEl.querySelector(".sel"), r = sel && sel.getBoundingClientRect();
+        if (r && (r.top < 0 || r.bottom > window.innerHeight)) sel.scrollIntoView({ block: "nearest" });
+      }
     };
     m.select = function () { var it = m.items[m.i]; if (!it || it.disabled) return; SFX.select(); it.fn(); if (menu === m) m.render(); };
     m.input = function () {
@@ -915,7 +924,6 @@
       ? [["D-pad", "Walk"], ["A", "Talk, look, next line"], ["B", "Menu"], ["i", "The real history"]]
       : [["Arrows / WASD", "Walk"], ["Z / Enter", "Talk, look, next line"], ["X / Esc", "Menu"], ["H", "The real history"]];
     $("keys").innerHTML = keys.map(function (k) { return "<dt>" + esc(k[0]) + "</dt><dd>" + esc(k[1]) + "</dd>"; }).join("");
-    $("keys").querySelectorAll("dt").forEach(function (dt) { UI.frame(dt, "btn", "thin"); });
     var back = function () { hide("advisory"); openTitleMenu(); };
     menu = makeMenu($("advList"), [
       { label: "Start", fn: function () { hide("advisory"); newGame(); } },
@@ -943,7 +951,6 @@
     $("endTitle").textContent = sc.ending;
     $("endMeta").textContent = "Endings found: " + foundCount() + " of " + ENDINGS.length;
     $("endTrail").innerHTML = S.trail.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") || "<li>No choices</li>";
-    $("endTrail").querySelectorAll("li").forEach(function (li) { UI.frame(li, "tag", "thin"); });
     $("endExtra").hidden = false;
     show("end");
     endMenu = makeMenu($("endList"), [
@@ -1113,7 +1120,7 @@
     $("cardWhere").textContent = sc.where;
     $("cardWhen").textContent = sc.when;
     $("cardTopic").innerHTML = sc.topic ? '<span class="chip t-' + sc.topic.split(" ")[0] + '">' + esc(sc.topic) + "</span>" : "";
-    if (sc.topic) UI.frame($("cardTopic").firstElementChild, "chip" + sc.topic.split(" ")[0], "thin");
+    if (sc.topic) UI.frame($("cardTopic").firstElementChild, "chip", "thin");
     var c = $("card"); c.hidden = false; c.classList.remove("out"); void c.offsetWidth; c.classList.add("in");
     clearTimeout(cardTimer); clearTimeout(cardHide);
     cardTimer = setTimeout(function () { c.classList.add("out"); cardHide = setTimeout(function () { c.hidden = true; }, 500); }, 3800);
@@ -1261,12 +1268,11 @@
     UI.frame(dlgInner, function () { return dlgEl.classList.contains("narr") ? "cloth" : "talk"; });
     UI.frame($("dlgName"), "label", "thin");
     UI.frame($("dlgFaceBox"), "face", "thin");
-    UI.frame($("choice"), function () { return $("choiceTimer").hidden ? "cloth" : "warn"; });
+    UI.frame($("choice"), "cloth");
     UI.frame($("goal"), "tag", "thin");
-    UI.frame($("card"), "patch");
+    UI.frame($("card"), "cloth");
     UI.frame($("titleMenuBox"), "cloth");
-    document.querySelectorAll(".panel").forEach(function (el) { UI.frame(el, el.classList.contains("dark") ? "cloth" : "paper", el.closest("#end") ? "story" : "full"); });
-    document.querySelectorAll(".kicker").forEach(function (el) { UI.frame(el, el.closest("#hist") ? "labelRed" : "label", "thin"); });
+    document.querySelectorAll(".panel").forEach(function (el) { UI.frame(el, el.classList.contains("dark") ? "cloth" : "paper"); });
     document.querySelectorAll(".hudbtn").forEach(function (el) { UI.frame(el, "btn", "thin"); });
     UI.frame(document.querySelector(".dpad"), "btn", "cross");
     document.querySelectorAll(".ab .pbtn").forEach(function (el) {

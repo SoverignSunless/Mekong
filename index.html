@@ -34,7 +34,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: var(--u)
 .cloth { background-color: transparent; background-repeat: no-repeat; background-size: 100% 100%; }
 .sprite { display: inline-block; flex: none; background-repeat: no-repeat; background-size: 100% 100%; }
 
-/* Game screen, with a stitched band around it */
+/* Game screen, with a plain band around it */
 #frame { position: fixed; z-index: 1; background: var(--black); }
 #screen { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 body:not(.nofx) #screen { filter: saturate(1.06) contrast(1.04); }
@@ -53,13 +53,14 @@ body.ingame #hud { display: flex; }
 .hudbtn .sprite { width: calc(var(--iu) * 5); height: calc(var(--iu) * 10); }
 .hudbtn .ic-lines { width: calc(var(--iu) * 9); height: calc(var(--iu) * 7); }
 
-/* Objective: a small sewn tag */
-#goal { position: fixed; z-index: 15; max-width: 62%; font-size: var(--fs); line-height: var(--fs); color: var(--ink);
-  padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 5) calc(var(--u) * 5); display: flex; gap: calc(var(--u) * 3); align-items: center; }
-#goal .ic { width: calc(var(--u) * 7); height: calc(var(--u) * 9); background-image: var(--spr-cursor); }
+/* Objective: a small dark tag */
+#goal { position: fixed; z-index: 15; max-width: 62%; font-size: var(--fs); line-height: var(--fs); color: var(--cream);
+  padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 5); }
+/* the chapter card covers the same corner of the game screen, so the goal waits until it's gone */
+body:not(.portrait) #card:not([hidden]) ~ #goal { visibility: hidden; }
 
-/* Chapter card: a cloth patch */
-#card { position: fixed; z-index: 14; padding: calc(var(--u) * 10) calc(var(--u) * 12) calc(var(--u) * 11); pointer-events: none; max-width: 80vw; color: var(--cream); }
+/* Chapter card */
+#card { position: fixed; z-index: 14; padding: calc(var(--u) * 7) calc(var(--u) * 9) calc(var(--u) * 8); pointer-events: none; max-width: 80vw; color: var(--cream); }
 #card.in { animation: cardIn 0.4s steps(4, end) both; }
 #card.out { animation: cardOut 0.3s steps(3, end) both; }
 @keyframes cardIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -67,36 +68,33 @@ body.ingame #hud { display: flex; }
 #cardChap { font-size: var(--fs); color: var(--gold); }
 #cardWhere { font-size: var(--fsCard, var(--fsL)); line-height: 1.2; margin-top: calc(var(--u) * 2); }
 #cardWhen { font-size: var(--fs); color: var(--cream2); margin-top: var(--u); }
-.chip { display: inline-block; margin-top: calc(var(--u) * 3); font-size: var(--fs); line-height: var(--fs); padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4); color: var(--ink); }
-.t-Refugee, .t-Settlers, .t-Yellow { color: var(--ink); }
+.chip { display: inline-block; margin-top: calc(var(--u) * 3); font-size: var(--fs); line-height: var(--fs); padding: calc(var(--u) * 2) calc(var(--u) * 5) calc(var(--u) * 3); color: var(--ink); }
 
 /* Dialogue */
 #dlg { position: fixed; z-index: 20; font-size: var(--fs); }
-#dlg .inner { display: flex; gap: calc(var(--u) * 5); align-items: flex-start; padding: calc(var(--u) * 10) calc(var(--u) * 12) calc(var(--u) * 10); cursor: pointer; color: var(--ink); }
+#dlg .inner { display: flex; gap: calc(var(--u) * 5); align-items: flex-start; padding: calc(var(--u) * 8) calc(var(--u) * 10); cursor: pointer; color: var(--ink); }
 #dlg.narr .inner { color: var(--cream); }
 .face { flex: none; padding: calc(var(--u) * 2); margin-top: calc(var(--u) * -1); }
 #dlgFace { display: block; width: calc(var(--iu) * 16); height: calc(var(--iu) * 14); }
 #dlgText { flex: 1; min-width: 0; height: calc(var(--lineh) * 3); line-height: var(--lineh); overflow: hidden; overflow-wrap: break-word; }
 #dlgText .ghost { visibility: hidden; }
-#dlgName { position: absolute; z-index: 1; left: calc(var(--u) * 12); top: calc(0px - var(--u) - var(--fs)); height: calc(var(--u) * 8 + var(--fs)); line-height: var(--fs);
+#dlgName { position: absolute; z-index: 1; left: calc(var(--u) * 10); top: calc(0px - var(--u) - var(--fs)); height: calc(var(--u) * 8 + var(--fs)); line-height: var(--fs);
   color: var(--cream); font-size: var(--fs); padding: calc(var(--u) * 4) calc(var(--u) * 7) 0; white-space: nowrap; }
-#dlgNext { position: absolute; right: calc(var(--u) * 14); bottom: calc(var(--u) * 1); width: calc(var(--u) * 9); height: calc(var(--u) * 7); background-image: var(--spr-next); animation: nudge 0.8s step-end infinite; }
+#dlgNext { position: absolute; right: calc(var(--u) * 12); bottom: calc(var(--u) * 1); width: calc(var(--u) * 9); height: calc(var(--u) * 7); background-image: var(--spr-next); animation: nudge 0.8s step-end infinite; }
 #dlg.narr #dlgNext { background-image: var(--spr-next-gold); }
 @keyframes nudge { 50% { transform: translateY(var(--u)); } }
 
 /* Choices + menus */
-#choice { position: fixed; z-index: 21; min-width: min(16em, 70vw); max-width: 92vw; font-size: var(--fs); padding: calc(var(--u) * 10) calc(var(--u) * 11) calc(var(--u) * 10); color: var(--cream); }
-/* the timer is a red thread that gets shorter, with the needle at its end */
-.timer { position: relative; height: calc(var(--u) * 5); margin: 0 calc(var(--u) * 10) calc(var(--u) * 3) calc(var(--u) * 2); }
-.timer i { position: absolute; left: 0; top: calc(var(--u) * 1); width: 100%; height: calc(var(--u) * 4); background-image: var(--spr-thread); background-size: calc(var(--u) * 4) calc(var(--u) * 4); background-repeat: repeat-x; image-rendering: pixelated; }
-.timer i::after { content: ""; position: absolute; left: 100%; top: calc(var(--u) * -1); width: calc(var(--u) * 14); height: calc(var(--u) * 5); margin-left: calc(var(--u) * -1); background-image: var(--spr-needle); background-size: 100% 100%; image-rendering: pixelated; }
+#choice { position: fixed; z-index: 21; min-width: min(16em, 70vw); max-width: 92vw; font-size: var(--fs); padding: calc(var(--u) * 8) calc(var(--u) * 9); color: var(--cream); }
+/* the timer: a thin bar that gets shorter */
+.timer { position: relative; height: calc(var(--u) * 2); margin: 0 calc(var(--u) * 3) calc(var(--u) * 5); background: var(--indigo1); }
+.timer i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--red2); }
 .menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
 .mi { display: grid; grid-template-columns: calc(var(--u) * 7) 1fr auto; align-items: center; column-gap: calc(var(--u) * 4); width: 100%; text-align: left; background: none; border: 0;
   padding: calc(var(--u) * 2) calc(var(--u) * 3); cursor: pointer; line-height: 1.3; }
 .mi .cur { width: calc(var(--u) * 7); height: calc(var(--u) * 9); background-image: var(--spr-cursor); visibility: hidden; }
 .box.dark .mi .cur, #choice .mi .cur, #dlg.narr .mi .cur { background-image: var(--spr-cursor-gold); }
-.mi.sel .cur { visibility: visible; animation: bob 0.8s step-end infinite; }
-@keyframes bob { 50% { transform: translateX(var(--u)); } }
+.mi.sel .cur { visibility: visible; }
 .mi.sel { background: var(--cream2); }
 .box.dark .mi.sel, #choice .mi.sel { background: var(--indigo1); }
 .mi.off { opacity: 0.5; cursor: not-allowed; }
@@ -109,10 +107,12 @@ body.ingame #hud { display: flex; }
 .screen { position: fixed; inset: 0; z-index: 40; overflow-y: auto; display: flex; align-items: center; justify-content: center; background: rgba(8,6,16,0.72);
   padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); touch-action: pan-y; }
-.panel { width: min(36rem, 100%); padding: calc(var(--u) * 12) calc(var(--u) * 13) calc(var(--u) * 12); font-size: 20px; margin: auto; }
+.panel { width: min(36rem, 100%); padding: calc(var(--u) * 10) calc(var(--u) * 11); font-size: 20px; margin: auto; }
 .panel h2 { font-weight: 400; font-size: 30px; line-height: 1.2; margin: calc(var(--u) * 2) 0 calc(var(--u) * 6); text-wrap: balance; }
-/* the screen's name is a label sewn onto the cloth */
-.kicker { display: block; width: fit-content; font-size: 20px; line-height: 20px; color: var(--cream); padding: calc(var(--u) * 4) calc(var(--u) * 7) calc(var(--u) * 5); margin: 0 0 calc(var(--u) * 6); }
+.panel > h2:first-child { margin-top: 0; }
+/* a small label above a panel's title */
+.kicker { display: block; font-size: 20px; line-height: 20px; color: var(--gold); margin: 0 0 calc(var(--u) * 5); }
+#hist .kicker { color: var(--red1); }
 .panel p { margin: 0 0 calc(var(--u) * 6); line-height: 1.45; }
 .panel .menu { margin-top: calc(var(--u) * 4); font-size: 20px; }
 
@@ -124,17 +124,19 @@ body.portrait #title { padding-top: calc(var(--below) + 12px); }
 #logoArt { display: block; }
 .press { margin: 0; font-size: var(--fs); line-height: var(--fs); color: var(--cream); text-shadow: var(--u) var(--u) 0 var(--ink); animation: blink 1.2s step-end infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.title-menu { padding: calc(var(--u) * 9) calc(var(--u) * 11); min-width: 12em; text-align: left; }
+.title-menu { padding: calc(var(--u) * 8) calc(var(--u) * 9); min-width: 12em; text-align: left; }
 #title .menu { font-size: var(--fs); margin: 0; }
 .byline { margin: 0; font-size: 20px; color: var(--cream2); text-shadow: var(--u) var(--u) 0 var(--ink); text-align: center; }
 /* short phone screens held sideways: the names are on the Credits screen instead */
 @media (max-height: 480px) { .byline { display: none; } }
 .keys { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(var(--u) * 3) calc(var(--u) * 8); margin: calc(var(--u) * 2) 0 calc(var(--u) * 7); color: var(--cream2); }
-/* each key is a small sewn-on button */
-.keys dt { justify-self: start; color: var(--cream); line-height: 20px; padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4); } .keys dd { margin: 0; }
-.ideas { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 6); display: flex; flex-direction: column; gap: calc(var(--u) * 3); line-height: 1.4; }
-.ideas li { color: var(--gold2); display: flex; align-items: center; gap: calc(var(--u) * 4); }
-.ideas li::before { content: ""; flex: none; width: calc(var(--u) * 5); height: calc(var(--u) * 5); background-image: var(--spr-cross); background-size: 100% 100%; image-rendering: pixelated; }
+/* keys are plain outlined labels, sized from the text; a filled box would look like a selected menu item */
+.keys dt { justify-self: start; color: var(--cream); line-height: 20px; padding: 0.1em 0.4em; border: 0.1em solid var(--indigo3); } .keys dd { margin: 0; }
+/* plain lists with a small square for each item */
+.ideas, #end .trail { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 6); display: flex; flex-direction: column; gap: calc(var(--u) * 3); line-height: 1.4; }
+/* square bullets sized from the text, not the screen, so they sit in the middle of the small letters */
+.ideas li, #end .trail li { display: flex; align-items: baseline; gap: 0.5em; }
+.ideas li::before, #end .trail li::before { content: ""; flex: none; width: 0.3em; height: 0.3em; background: var(--gold); transform: translateY(-0.1em); }
 .credits { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 3) calc(var(--u) * 10); font-size: 20px; margin: calc(var(--u) * 3) 0 calc(var(--u) * 7); }
 .credits dt { color: var(--gold); } .credits dd { margin: 0; }
 .links { display: flex; gap: calc(var(--u) * 10); flex-wrap: wrap; font-size: 20px; margin-bottom: calc(var(--u) * 3); }
@@ -144,23 +146,18 @@ body.portrait #title { padding-top: calc(var(--below) + 12px); }
 /* the game is over, so the ending covers it completely; "What really happened" opens on top of it */
 #end { background: var(--black); }
 #hist { z-index: 41; }
-#end .trail { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 7); display: flex; flex-wrap: wrap; gap: calc(var(--u) * 3); }
-#end .trail li { font-size: 20px; line-height: 20px; padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4); color: var(--ink); }
 #end details { font-size: 20px; color: var(--cream2); margin-bottom: calc(var(--u) * 4); }
-/* a pixel arrow instead of the browser's triangle, and stitches instead of bullets */
+/* a pixel arrow instead of the browser's triangle */
 #end details summary { cursor: pointer; color: var(--cream); list-style: none; display: flex; align-items: center; gap: calc(var(--u) * 3); }
 #end details summary::-webkit-details-marker { display: none; }
 #end details summary::before { content: ""; flex: none; width: calc(var(--u) * 7); height: calc(var(--u) * 9); background-image: var(--spr-cursor-gold); background-size: 100% 100%; image-rendering: pixelated; }
 #end details[open] summary::before { width: calc(var(--u) * 9); height: calc(var(--u) * 7); background-image: var(--spr-cursor-down-gold); }
 #end details ul { list-style: none; padding: 0; margin: calc(var(--u) * 4) 0 0; display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
-#end details li { display: flex; gap: calc(var(--u) * 4); }
-#end details li::before { content: ""; flex: none; width: calc(var(--u) * 3); height: calc(var(--u) * 3); margin-top: 0.55em; background-image: var(--spr-dot); background-size: 100% 100%; image-rendering: pixelated; }
-/* section names have a line of running stitch after them */
-.sub { font-size: 20px; color: var(--gold); margin: calc(var(--u) * 6) 0 calc(var(--u) * 3); display: flex; align-items: center; gap: calc(var(--u) * 4); }
-.sub::after { content: ""; flex: 1; height: calc(var(--u) * 2); background-image: var(--spr-rule); background-size: calc(var(--u) * 6) calc(var(--u) * 2); background-repeat: repeat-x; image-rendering: pixelated; }
-/* the ending is a finished story cloth: a second border inside the first, and little mountains under the title */
-#end .panel { width: min(46rem, 100%); padding: calc(var(--u) * 22) calc(var(--u) * 23) calc(var(--u) * 21); }
-.trim { height: calc(var(--u) * 5); margin: 0 0 calc(var(--u) * 6); background-image: var(--spr-trim); background-size: calc(var(--u) * 6) calc(var(--u) * 5); background-repeat: repeat-x; image-rendering: pixelated; }
+#end details li { display: flex; align-items: baseline; gap: 0.5em; }
+#end details li::before { content: ""; flex: none; width: 0.3em; height: 0.3em; background: var(--cream2); transform: translateY(-0.1em); }
+/* section names */
+.sub { font-size: 20px; color: var(--gold); margin: calc(var(--u) * 6) 0 calc(var(--u) * 3); }
+#end .panel { width: min(46rem, 100%); }
 
 /* Touch controls */
 #pad { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; pointer-events: none;
@@ -185,7 +182,7 @@ body.touch .mi, body.touch #end summary { min-height: 44px; }
 body.touch .links a { display: inline-flex; align-items: center; min-height: 44px; }
 
 @media (prefers-reduced-motion: reduce) {
-  #card.in, #card.out, #dlgNext, .mi.sel .cur, .press { animation: none; }
+  #card.in, #card.out, #dlgNext, .press { animation: none; }
 }
 </style>
 
@@ -196,14 +193,14 @@ body.touch .links a { display: inline-flex; align-items: center; min-height: 44p
   <button class="hudbtn" id="menuBtn" type="button" title="Menu (Esc)" aria-label="Menu"><span class="sprite ic-lines"></span></button>
 </div>
 
-<div id="goal" class="box" hidden><span class="sprite ic" aria-hidden="true"></span><span id="goalText"></span></div>
-
 <div id="card" class="box dark" hidden>
   <div id="cardChap"></div>
   <div id="cardWhere"></div>
   <div id="cardWhen"></div>
   <div id="cardTopic"></div>
 </div>
+
+<div id="goal" class="box" hidden><span id="goalText"></span></div>
 
 <div id="dlg" hidden>
   <div class="inner box">
@@ -230,7 +227,7 @@ body.touch .links a { display: inline-flex; align-items: center; min-height: 44p
 
 <section class="screen" id="advisory" hidden>
   <div class="panel box dark">
-    <div class="kicker">Before you play</div>
+    <h2>Before you play</h2>
     <div class="sub">3 big ideas you'll see</div>
     <ul class="ideas" id="ideasStart"></ul>
     <div class="sub">Controls</div>
@@ -241,7 +238,7 @@ body.touch .links a { display: inline-flex; align-items: center; min-height: 44p
 
 <section class="screen" id="creditsScr" hidden>
   <div class="panel box dark">
-    <div class="kicker">Credits</div>
+    <h2>Credits</h2>
     <dl class="credits" id="credits"></dl>
     <p class="found" id="titleFound"></p>
     <div class="links"><a href="script.html" target="_blank" rel="noopener">Recording script</a><a href="classic.html" target="_blank" rel="noopener">Classic version</a></div>
@@ -250,11 +247,11 @@ body.touch .links a { display: inline-flex; align-items: center; min-height: 44p
 </section>
 
 <section class="screen" id="pause" hidden>
-  <div class="panel box dark"><div class="kicker">Paused</div><ul class="menu" id="pauseList"></ul></div>
+  <div class="panel box dark"><h2>Paused</h2><ul class="menu" id="pauseList"></ul></div>
 </section>
 
 <section class="screen" id="settings" hidden>
-  <div class="panel box dark"><div class="kicker">Settings</div><ul class="menu" id="settingsList"></ul></div>
+  <div class="panel box dark"><h2>Settings</h2><ul class="menu" id="settingsList"></ul></div>
 </section>
 
 <section class="screen" id="hist" hidden>
@@ -270,7 +267,6 @@ body.touch .links a { display: inline-flex; align-items: center; min-height: 44p
   <div class="panel box dark">
     <div class="kicker" id="endKicker">Ending</div>
     <h2 id="endTitle"></h2>
-    <div class="trim" aria-hidden="true"></div>
     <p id="endMeta"></p>
     <div class="sub">Your choices</div>
     <ul class="trail" id="endTrail"></ul>
