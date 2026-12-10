@@ -152,12 +152,24 @@
     setAmbience(kind);
   }
   var voice = null;
-  function playVoice(scene, n) {
+  // only speakers listed in AUDIO.voices have recordings, so nobody else's files are asked for
+  function playVoice(scene, n, who) {
     stopVoice();
-    if (!AUDIO || !AUDIO.enabled) return;
-    try { voice = new Audio(AUDIO.folder + scene + "-" + n + AUDIO.ext); voice.play().catch(function () {}); } catch (e) { voice = null; }
+    if (!AUDIO || !AUDIO.enabled || !SET.sound || (AUDIO.voices && AUDIO.voices.indexOf(who) < 0)) return;
+    try {
+      var v = new Audio(AUDIO.folder + scene + "-" + n + AUDIO.ext);
+      // if the file can't play, forget it so the typing blips come back
+      v.addEventListener("error", function () { if (voice === v) voice = null; });
+      voice = v;
+      v.play().catch(function (e) { if (voice === v && e && e.name === "NotAllowedError") voice = null; });
+    } catch (e) { voice = null; }
   }
   function stopVoice() { if (voice) { try { voice.pause(); } catch (e) {} voice = null; } }
+  // pause the voice while a menu or the history panel is open, and carry on after (unless the sound was turned off)
+  function holdVoice(hold) {
+    if (!voice) return;
+    try { if (hold) voice.pause(); else if (SET.sound && !voice.ended) voice.play().catch(function () {}); } catch (e) {}
+  }
 
   // --- World ---
   var world = {
@@ -767,7 +779,7 @@
       dlg.pages = paginate(line.text);
       dlg.page = 0; dlg.shown = 0; dlg.acc = 0;
       showPage();
-      if (n) { if ((CAST[line.who] || {}).actor) playVoice(S.scene, n); else stopVoice(); }
+      if (n) { if ((CAST[line.who] || {}).actor) playVoice(S.scene, n, line.who); else stopVoice(); }
     });
   }
   function showStatic(text) {
@@ -788,7 +800,7 @@
       var before = Math.floor(dlg.shown);
       dlg.shown = Math.min(p.length, dlg.shown + dt * dlg.cps);
       var now = Math.floor(dlg.shown);
-      if (now !== before) { dlg.acc += now - before; if (dlg.acc >= 2) { dlg.acc = 0; if (/\S/.test(p[now - 1] || "")) blip(dlg.who); } showPage(); }
+      if (now !== before) { dlg.acc += now - before; if (dlg.acc >= 2) { dlg.acc = 0; if (!voice && /\S/.test(p[now - 1] || "")) blip(dlg.who); } showPage(); }
       if (hit("a")) { dlg.shown = p.length; showPage(); }
       return;
     }
@@ -849,15 +861,18 @@
   function hide(id) { $(id).hidden = true; }
 
   function openPause() {
+    holdVoice(true);
     mode = "pause"; show("pause");
     menu = makeMenu($("pauseList"), [
       { label: "Resume", fn: closePause },
-      { label: "What really happened", fn: function () { closePause(); openHist(); } },
+      { label: "What really happened", fn: function () { leavePause(); openHist(); } },
       { label: "Settings", fn: function () { openSettings(function () { openPause(); }); } },
-      { label: "Quit to title", fn: function () { closePause(); toTitle(); } }
+      { label: "Quit to title", fn: function () { leavePause(); toTitle(); } }
     ], { onBack: closePause });
   }
-  function closePause() { hide("pause"); hide("settings"); mode = "game"; menu = gameMenu; }
+  // leavePause keeps the voice paused (for the history panel or the title screen); closePause carries on with it
+  function leavePause() { hide("pause"); hide("settings"); mode = "game"; menu = gameMenu; }
+  function closePause() { leavePause(); holdVoice(false); }
 
   function openSettings(back) {
     hide("pause"); show("settings");
@@ -875,6 +890,7 @@
 
   var histReturn = "game";
   function openHist() {
+    holdVoice(true);
     var sc = currentScene() || SCENES[START];
     $("histTitle").textContent = sc.note.title;
     $("histBody").innerHTML = sc.note.text.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
@@ -882,7 +898,7 @@
     mode = "hist"; show("hist");
     menu = makeMenu($("histList"), [{ label: "Back to the story", fn: closeHist }], { onBack: closeHist });
   }
-  function closeHist() { hide("hist"); mode = histReturn; menu = histReturn === "end" ? endMenu : gameMenu; }
+  function closeHist() { hide("hist"); mode = histReturn; menu = histReturn === "end" ? endMenu : gameMenu; holdVoice(false); }
   $("histBtn").addEventListener("click", function () { audioInit(); if (mode === "game") openHist(); });
   $("menuBtn").addEventListener("click", function () { audioInit(); if (mode === "game") openPause(); });
 

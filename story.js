@@ -38,10 +38,12 @@
 
   Audio
     Recordings go in audio/ as <scene>-<line number>.mp3 (like village-4.mp3).
-    Set AUDIO.enabled to true once they're in. script.html lists every file.
+    Set AUDIO.enabled to true once they're in. Only the speakers listed in
+    AUDIO.voices play, so add someone there once their lines are recorded.
+    script.html lists every file.
 */
 
-var AUDIO = { enabled: false, folder: "audio/", ext: ".mp3" };
+var AUDIO = { enabled: true, voices: ["father"], folder: "audio/", ext: ".mp3" };
 
 var CREDITS = [
   { role: "Voice actor", name: "Caleb" },
