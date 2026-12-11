@@ -43,7 +43,7 @@
     script.html lists every file.
 */
 
-var AUDIO = { enabled: true, voices: ["father", "mother"], folder: "audio/", ext: ".mp3" };
+var AUDIO = { enabled: true, voices: ["father", "mother", "narrator"], folder: "audio/", ext: ".mp3" };
 
 var CREDITS = [
   { role: "Voice actor", name: "Caleb" },
