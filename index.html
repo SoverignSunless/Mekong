@@ -1,0 +1,286 @@
+<title>Across the Mekong</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<script src="js/font.js"></script>
+<style>
+/* 240x160 game screen scaled up in whole pixels. Dialogue sits on top of it on
+   laptops and under it on phones held upright. Every frame, cursor and icon is
+   pixel art drawn in js/ui.js; --u is one game pixel in CSS pixels. */
+:root {
+  color-scheme: dark;
+  --black: #0b0912; --ink: #15101e; --ink2: #251d33;
+  --indigo0: #161a3d; --indigo1: #232c6b; --indigo2: #34449a; --indigo3: #5a6fd0;
+  --red0: #6e1820; --red1: #b52a2a; --red2: #e2553e; --pink: #e0609a;
+  --green3: #5ea94c; --gold: #f0c24a; --gold2: #f8e08e;
+  --cream: #f3ecd9; --cream2: #cfc2a4; --grey2: #9a9cab;
+  --font: "Mekong Pixel", "Courier New", ui-monospace, monospace;
+  /* the font is drawn on a 10px grid, so keep text sizes at multiples of 10 */
+  --fs: 20px; --fsL: 30px; --lineh: 28px; --s: 3;
+  --u: 2px; --iu: 4px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--black);
+  color: var(--cream); font-family: var(--font); overflow: hidden;
+  font-synthesis: none; -webkit-font-smoothing: none; font-smooth: never; font-size: 20px;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none;
+}
+button { font: inherit; color: inherit; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+/* keyboard focus: a hard gold outline in game pixels */
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: var(--u) solid var(--gold); outline-offset: var(--u); }
+.sprite, .cloth, canvas { image-rendering: pixelated; }
+.cloth { background-color: transparent; background-repeat: no-repeat; background-size: 100% 100%; }
+.sprite { display: inline-block; flex: none; background-repeat: no-repeat; background-size: 100% 100%; }
+
+/* Game screen, with a plain band around it */
+#frame { position: fixed; z-index: 1; background: var(--black); }
+#screen { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+body:not(.nofx) #screen { filter: saturate(1.06) contrast(1.04); }
+#bezel { position: absolute; inset: calc(var(--u) * -4); pointer-events: none; }
+
+/* Shared cloth panel colors (the frame itself is drawn by js/ui.js) */
+.box { position: relative; color: var(--ink); }
+.box.dark { color: var(--cream); }
+
+/* HUD */
+#hud { position: fixed; z-index: 15; display: none; gap: var(--u); }
+body.ingame #hud { display: flex; }
+.hudbtn { width: max(44px, calc(var(--u) * 13)); height: max(44px, calc(var(--u) * 13)); display: grid; place-items: center; cursor: pointer; border: 0; padding: 0; padding-bottom: var(--u); background-color: transparent; }
+.hudbtn .ic-info { background-image: var(--spr-info); }
+.hudbtn .ic-lines { background-image: var(--spr-lines); }
+.hudbtn .sprite { width: calc(var(--iu) * 5); height: calc(var(--iu) * 10); }
+.hudbtn .ic-lines { width: calc(var(--iu) * 9); height: calc(var(--iu) * 7); }
+
+/* Objective: a small dark tag */
+#goal { position: fixed; z-index: 15; max-width: 62%; font-size: var(--fs); line-height: var(--fs); color: var(--cream);
+  padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 5); }
+/* the chapter card covers the same corner of the game screen, so the goal waits until it's gone */
+body:not(.portrait) #card:not([hidden]) ~ #goal { visibility: hidden; }
+
+/* Chapter card */
+#card { position: fixed; z-index: 14; padding: calc(var(--u) * 7) calc(var(--u) * 9) calc(var(--u) * 8); pointer-events: none; max-width: 80vw; color: var(--cream); }
+#card.in { animation: cardIn 0.4s steps(4, end) both; }
+#card.out { animation: cardOut 0.3s steps(3, end) both; }
+@keyframes cardIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes cardOut { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+#cardChap { font-size: var(--fs); color: var(--gold); }
+#cardWhere { font-size: var(--fsCard, var(--fsL)); line-height: 1.2; margin-top: calc(var(--u) * 2); }
+#cardWhen { font-size: var(--fs); color: var(--cream2); margin-top: var(--u); }
+.chip { display: inline-block; margin-top: calc(var(--u) * 3); font-size: var(--fs); line-height: var(--fs); padding: calc(var(--u) * 2) calc(var(--u) * 5) calc(var(--u) * 3); color: var(--ink); }
+
+/* Dialogue */
+#dlg { position: fixed; z-index: 20; font-size: var(--fs); }
+#dlg .inner { display: flex; gap: calc(var(--u) * 5); align-items: flex-start; padding: calc(var(--u) * 8) calc(var(--u) * 10); cursor: pointer; color: var(--ink); }
+#dlg.narr .inner { color: var(--cream); }
+.face { flex: none; padding: calc(var(--u) * 2); margin-top: calc(var(--u) * -1); }
+#dlgFace { display: block; width: calc(var(--iu) * 16); height: calc(var(--iu) * 14); }
+#dlgText { flex: 1; min-width: 0; height: calc(var(--lineh) * 3); line-height: var(--lineh); overflow: hidden; overflow-wrap: break-word; }
+#dlgText .ghost { visibility: hidden; }
+#dlgName { position: absolute; z-index: 1; left: calc(var(--u) * 10); top: calc(0px - var(--u) - var(--fs)); height: calc(var(--u) * 8 + var(--fs)); line-height: var(--fs);
+  color: var(--cream); font-size: var(--fs); padding: calc(var(--u) * 4) calc(var(--u) * 7) 0; white-space: nowrap; }
+#dlgNext { position: absolute; right: calc(var(--u) * 12); bottom: calc(var(--u) * 1); width: calc(var(--u) * 9); height: calc(var(--u) * 7); background-image: var(--spr-next); animation: nudge 0.8s step-end infinite; }
+#dlg.narr #dlgNext { background-image: var(--spr-next-gold); }
+@keyframes nudge { 50% { transform: translateY(var(--u)); } }
+
+/* Choices + menus */
+#choice { position: fixed; z-index: 21; min-width: min(16em, 70vw); max-width: 92vw; font-size: var(--fs); padding: calc(var(--u) * 8) calc(var(--u) * 9); color: var(--cream); }
+/* the timer: a thin bar that gets shorter */
+.timer { position: relative; height: calc(var(--u) * 2); margin: 0 calc(var(--u) * 3) calc(var(--u) * 5); background: var(--indigo1); }
+.timer i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--red2); }
+.menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.mi { display: grid; grid-template-columns: calc(var(--u) * 7) 1fr auto; align-items: center; column-gap: calc(var(--u) * 4); width: 100%; text-align: left; background: none; border: 0;
+  padding: calc(var(--u) * 2) calc(var(--u) * 3); cursor: pointer; line-height: 1.3; }
+.mi .cur { width: calc(var(--u) * 7); height: calc(var(--u) * 9); background-image: var(--spr-cursor); visibility: hidden; }
+.box.dark .mi .cur, #choice .mi .cur, #dlg.narr .mi .cur { background-image: var(--spr-cursor-gold); }
+.mi.sel .cur { visibility: visible; }
+.mi.sel { background: var(--cream2); }
+.box.dark .mi.sel, #choice .mi.sel { background: var(--indigo1); }
+.mi.off { opacity: 0.5; cursor: not-allowed; }
+.mnote { grid-column: 2; opacity: 0.8; }
+.mi .chk { width: calc(var(--u) * 9); height: calc(var(--u) * 9); background-image: var(--spr-box-off); }
+.mi .chk.on { background-image: var(--spr-box-on); }
+.mi .val { color: var(--gold2); }
+
+/* Full-screen overlays */
+.screen { position: fixed; inset: 0; z-index: 40; overflow-y: auto; display: flex; align-items: center; justify-content: center; background: rgba(8,6,16,0.72);
+  padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); touch-action: pan-y; }
+.panel { width: min(36rem, 100%); padding: calc(var(--u) * 10) calc(var(--u) * 11); font-size: 20px; margin: auto; }
+.panel h2 { font-weight: 400; font-size: 30px; line-height: 1.2; margin: calc(var(--u) * 2) 0 calc(var(--u) * 6); text-wrap: balance; }
+.panel > h2:first-child { margin-top: 0; }
+/* a small label above a panel's title */
+.kicker { display: block; font-size: 20px; line-height: 20px; color: var(--gold); margin: 0 0 calc(var(--u) * 5); }
+#hist .kicker { color: var(--red1); }
+.panel p { margin: 0 0 calc(var(--u) * 6); line-height: 1.45; }
+.panel .menu { margin-top: calc(var(--u) * 4); font-size: 20px; }
+
+#title { background: rgba(8,6,16,0.3); flex-direction: column; cursor: pointer; }
+/* phones held upright: the logo and menu go under the game screen */
+body.portrait #title { padding-top: calc(var(--below) + 12px); }
+.title-wrap { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 5); margin: auto; text-align: center; }
+.logo { margin: 0; line-height: 0; }
+#logoArt { display: block; }
+.press { margin: 0; font-size: var(--fs); line-height: var(--fs); color: var(--cream); text-shadow: var(--u) var(--u) 0 var(--ink); animation: blink 1.2s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.title-menu { padding: calc(var(--u) * 8) calc(var(--u) * 9); min-width: 12em; text-align: left; }
+#title .menu { font-size: var(--fs); margin: 0; }
+.byline { margin: 0; font-size: 20px; color: var(--cream2); text-shadow: var(--u) var(--u) 0 var(--ink); text-align: center; }
+/* short phone screens held sideways: the names are on the Credits screen instead */
+@media (max-height: 480px) { .byline { display: none; } }
+.keys { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(var(--u) * 3) calc(var(--u) * 8); margin: calc(var(--u) * 2) 0 calc(var(--u) * 7); color: var(--cream2); }
+/* keys are plain outlined labels, sized from the text; a filled box would look like a selected menu item */
+.keys dt { justify-self: start; color: var(--cream); line-height: 20px; padding: 0.1em 0.4em; border: 0.1em solid var(--indigo3); } .keys dd { margin: 0; }
+/* plain lists with a small square for each item */
+.ideas, #end .trail { list-style: none; padding: 0; margin: 0 0 calc(var(--u) * 6); display: flex; flex-direction: column; gap: calc(var(--u) * 3); line-height: 1.4; }
+/* square bullets sized from the text, not the screen, so they sit in the middle of the small letters */
+.ideas li, #end .trail li { display: flex; align-items: baseline; gap: 0.5em; }
+.ideas li::before, #end .trail li::before { content: ""; flex: none; width: 0.3em; height: 0.3em; background: var(--gold); transform: translateY(-0.1em); }
+.credits { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 3) calc(var(--u) * 10); font-size: 20px; margin: calc(var(--u) * 3) 0 calc(var(--u) * 7); }
+.credits dt { color: var(--gold); } .credits dd { margin: 0; }
+.found { font-size: 20px; color: var(--gold2); }
+
+/* the game is over, so the ending covers it completely; "What really happened" opens on top of it */
+#end { background: var(--black); }
+#hist { z-index: 41; }
+/* section names */
+.sub { font-size: 20px; color: var(--gold); margin: calc(var(--u) * 6) 0 calc(var(--u) * 3); }
+#end .panel { width: min(46rem, 100%); }
+
+/* Touch controls */
+#pad { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; pointer-events: none;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+body.touch.ingame #pad { display: flex; }
+.dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); pointer-events: auto; }
+.dpad .pbtn { background: none; }
+.pbtn { pointer-events: auto; border: 0; background-color: transparent; display: grid; place-items: center; touch-action: none; padding: 0; padding-bottom: var(--u); }
+.pbtn .sprite { width: calc(var(--iu) * 9); height: calc(var(--iu) * 5); }
+.pbtn.l .sprite, .pbtn.r .sprite { width: calc(var(--iu) * 5); height: calc(var(--iu) * 9); }
+.dpad .u { grid-column: 2; grid-row: 1; } .dpad .l { grid-column: 1; grid-row: 2; } .dpad .r { grid-column: 3; grid-row: 2; } .dpad .d { grid-column: 2; grid-row: 3; }
+.dpad .c { grid-column: 2; grid-row: 2; pointer-events: none; }
+.ab { display: flex; gap: 14px; align-items: flex-end; pointer-events: auto; }
+.ab .pbtn { width: 66px; height: 66px; }
+.ab .pbtn .sprite { width: calc(var(--iu) * 7); height: calc(var(--iu) * 8); }
+.ab .a { margin-bottom: 26px; }
+.pbtn.down .sprite { transform: translate(var(--u), var(--u)); }
+.dpad .pbtn.down .sprite { filter: brightness(0.8); }
+body:not(.portrait) .dpad, body:not(.portrait) .ab .pbtn { opacity: 0.75; }
+/* on touch screens, everything you can tap is at least 44px tall */
+body.touch .mi { min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #card.in, #card.out, #dlgNext, .press { animation: none; }
+}
+</style>
+
+<div id="frame"><canvas id="screen" width="240" height="160" aria-label="Game screen"></canvas><div id="bezel"></div></div>
+
+<div id="hud">
+  <button class="hudbtn" id="histBtn" type="button" title="What really happened (H)" aria-label="What really happened"><span class="sprite ic-info"></span></button>
+  <button class="hudbtn" id="menuBtn" type="button" title="Menu (Esc)" aria-label="Menu"><span class="sprite ic-lines"></span></button>
+</div>
+
+<div id="card" class="box dark" hidden>
+  <div id="cardChap"></div>
+  <div id="cardWhere"></div>
+  <div id="cardWhen"></div>
+  <div id="cardTopic"></div>
+</div>
+
+<div id="goal" class="box" hidden><span id="goalText"></span></div>
+
+<div id="dlg" hidden>
+  <div class="inner box">
+    <span class="face" id="dlgFaceBox"><canvas id="dlgFace" width="16" height="14"></canvas></span>
+    <div id="dlgText" aria-live="polite"></div>
+  </div>
+  <div id="dlgName"></div>
+  <div id="dlgNext" class="sprite" aria-hidden="true"></div>
+</div>
+
+<div id="choice" class="box" hidden>
+  <div class="timer" id="choiceTimer"><i id="choiceBar"></i></div>
+  <ul class="menu" id="choiceList"></ul>
+</div>
+
+<section class="screen" id="title">
+  <div class="title-wrap">
+    <h1 class="logo"><canvas id="logoArt" width="1" height="1" role="img" aria-label="Across the Mekong"></canvas></h1>
+    <p class="press" id="pressStart">PRESS START</p>
+    <div class="title-menu box dark" id="titleMenuBox" hidden><ul class="menu" id="titleList"></ul></div>
+  </div>
+  <p class="byline" id="byline"></p>
+</section>
+
+<section class="screen" id="advisory" hidden>
+  <div class="panel box dark">
+    <h2>Before you play</h2>
+    <div class="sub">3 big ideas you'll see</div>
+    <ul class="ideas" id="ideasStart"></ul>
+    <div class="sub">Controls</div>
+    <dl class="keys" id="keys"></dl>
+    <ul class="menu" id="advList"></ul>
+  </div>
+</section>
+
+<section class="screen" id="creditsScr" hidden>
+  <div class="panel box dark">
+    <h2>Credits</h2>
+    <dl class="credits" id="credits"></dl>
+    <p class="found" id="titleFound"></p>
+    <ul class="menu" id="creditsList"></ul>
+  </div>
+</section>
+
+<section class="screen" id="pause" hidden>
+  <div class="panel box dark"><h2>Paused</h2><ul class="menu" id="pauseList"></ul></div>
+</section>
+
+<section class="screen" id="settings" hidden>
+  <div class="panel box dark"><h2>Settings</h2><ul class="menu" id="settingsList"></ul></div>
+</section>
+
+<section class="screen" id="hist" hidden>
+  <div class="panel box">
+    <div class="kicker">What really happened</div>
+    <h2 id="histTitle"></h2>
+    <div id="histBody"></div>
+    <ul class="menu" id="histList"></ul>
+  </div>
+</section>
+
+<section class="screen" id="end" hidden>
+  <div class="panel box dark">
+    <div class="kicker" id="endKicker">Ending</div>
+    <h2 id="endTitle"></h2>
+    <p id="endMeta"></p>
+    <div class="sub">Your choices</div>
+    <ul class="trail" id="endTrail"></ul>
+    <div id="endExtra">
+      <div class="sub">The 3 big ideas</div>
+      <ul class="ideas" id="ideasEnd"></ul>
+    </div>
+    <ul class="menu" id="endList"></ul>
+  </div>
+</section>
+
+<div id="pad" aria-hidden="true">
+  <div class="dpad">
+    <button class="pbtn u" data-k="up" type="button" aria-label="Up"><span class="sprite" style="background-image: var(--spr-up)"></span></button>
+    <button class="pbtn l" data-k="left" type="button" aria-label="Left"><span class="sprite" style="background-image: var(--spr-left)"></span></button>
+    <div class="c"></div>
+    <button class="pbtn r" data-k="right" type="button" aria-label="Right"><span class="sprite" style="background-image: var(--spr-right)"></span></button>
+    <button class="pbtn d" data-k="down" type="button" aria-label="Down"><span class="sprite" style="background-image: var(--spr-down)"></span></button>
+  </div>
+  <div class="ab">
+    <button class="pbtn b" data-k="b" type="button" aria-label="B"><span class="sprite" style="background-image: var(--spr-b)"></span></button>
+    <button class="pbtn a" data-k="a" type="button" aria-label="A"><span class="sprite" style="background-image: var(--spr-a)"></span></button>
+  </div>
+</div>
+
+<script src="story.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/engine.js"></script>
